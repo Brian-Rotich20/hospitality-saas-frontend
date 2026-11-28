@@ -23,7 +23,7 @@ function BookingItem({ b }: { b: BookingSummary }) {
   return (
     <li>
       <ItemRow href={`/customer/bookings/${b.id}`}
-        thumb={<Thumb src={b.listing?.coverPhoto} size={64} fallback={<Calendar size={20} aria-hidden />} />}
+        thumb={<Thumb src={b.listing?.coverPhoto} size={52} fallback={<Calendar size={18} aria-hidden />} />}
         title={b.listing?.title ?? 'Booking'}
         subtitle={b.vendor?.businessName}
         meta={<>
@@ -51,7 +51,7 @@ export default function CustomerDashboardPage() {
   const fig = (n: number) => (bookings.data ? (n >= 100 ? '100+' : n) : '–');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <HeroBanner title={first ? `Welcome back, ${first}` : 'Welcome back'}
         subtitle="Discover venues, caterers and event services, and send your next booking request.">
         <HeroLink href="/store"><Search size={16} aria-hidden /> Explore listings</HeroLink>

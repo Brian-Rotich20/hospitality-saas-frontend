@@ -184,7 +184,7 @@ export default function SubscriptionPage() {
 
   if (loadError) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         <HeroBanner title="Subscription" />
         <Notice tone="error" title={loadError}
           action={<Button variant="secondary" size="sm" onClick={() => void loadAll()}><RefreshCw size={13} aria-hidden /> Retry</Button>} />
@@ -194,7 +194,7 @@ export default function SubscriptionPage() {
 
   if (!overview || !methods) {
     return (
-      <div className="space-y-6" aria-busy="true">
+      <div className="space-y-5" aria-busy="true">
         <HeroBanner title="Subscription" />
         <Skeleton className="h-56 w-full rounded-2xl mb-4" />
         <Skeleton className="h-40 w-full rounded-2xl" />
@@ -218,13 +218,13 @@ export default function SubscriptionPage() {
   const periodEnd = s?.status === 'trialing' ? s.trialEndsAt : s?.currentPeriodEnd;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <HeroBanner title="Subscription"
         subtitle="Your LinkMart plan. Customers pay you directly for bookings; the subscription is the only payment LinkMart takes."
         aside={
           <div className="rounded-2xl bg-white/15 border border-white/25 px-5 py-4 min-w-[220px] backdrop-blur-sm">
             <p className="text-[12px] uppercase tracking-[0.08em] text-white/80">{STATUS_LABEL[overview.status]}</p>
-            <p className="mt-1 text-[26px] font-bold leading-tight tabular-nums">
+            <p className="mt-1 text-[22px] font-bold leading-tight tabular-nums">
               {overview.currentPlan ? formatMoney(overview.currentPlan.amountMinor, overview.currentPlan.currency) : 'No charge'}
             </p>
             <p className="text-[13px] text-white/80">{overview.currentPlan ? `per ${overview.currentPlan.interval}` : 'Pricing not set yet'}</p>
@@ -286,7 +286,7 @@ export default function SubscriptionPage() {
           <Card title={overview.status === 'cancelled' || overview.status === 'expired' ? 'Resubscribe' : 'Pay now'}
             description={`${formatMoney(amountDue!, currency)} for one ${overview.currentPlan?.interval ?? 'month'}`}>
             {!anyMethod ? (
-              <p className="text-[14px] text-text-secondary">Online payment isn’t available at the moment. Please try again later.</p>
+              <p className="text-[13px] text-text-secondary">Online payment isn’t available at the moment. Please try again later.</p>
             ) : (
               <form onSubmit={(e) => { e.preventDefault(); void pay(); }} noValidate>
                 <fieldset disabled={paying || !!attemptActive}>

@@ -34,21 +34,21 @@ const EMPTY: Record<Tab, string> = {
 function BookingCard({ b }: { b: BookingSummary }) {
   const left = b.status === 'requested' ? deadlineLabel(b.respondBy) : null;
   return (
-    <li className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-[0_1px_3px_rgba(3,2,7,0.04)] flex flex-col gap-4 sm:flex-row sm:items-start">
-      <Thumb src={b.listing?.coverPhoto} size={88} fallback={<Calendar size={22} aria-hidden />} />
+    <li className="bg-card border border-border rounded-xl p-4 shadow-[0_1px_3px_rgba(3,2,7,0.04)] flex flex-col gap-4 sm:flex-row sm:items-start">
+      <Thumb src={b.listing?.coverPhoto} size={64} fallback={<Calendar size={22} aria-hidden />} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <h2 className="text-[17px] font-semibold text-text-primary truncate max-w-full">{b.listing?.title ?? 'Booking'}</h2>
+          <h2 className="text-[15px] font-semibold text-text-primary truncate max-w-full">{b.listing?.title ?? 'Booking'}</h2>
           <BookingStatusBadge status={b.status} size="md" />
         </div>
-        <div className="mt-2.5 flex flex-col gap-1.5 text-[14px] text-text-secondary">
+        <div className="mt-2.5 flex flex-col gap-1.5 text-[13px] text-text-secondary">
           {b.vendor?.businessName && <Meta icon={<Store size={15} />}>{b.vendor.businessName}</Meta>}
           <Meta icon={<Calendar size={15} />}>{formatDateRange(b.startDate, b.endDate)}</Meta>
           <Meta icon={<Users size={15} />}>{b.guests.toLocaleString()} guest{b.guests === 1 ? '' : 's'}</Meta>
           {b.status === 'requested' && <Meta icon={<Clock size={15} />} tone="warning">{left ? `Vendor replies ${left}` : 'Reply due now'}</Meta>}
         </div>
       </div>
-      <div className="flex sm:flex-col gap-2 sm:w-[168px] shrink-0">
+      <div className="flex sm:flex-col gap-2 sm:w-[150px] shrink-0">
         <ButtonLink href={`/customer/bookings/${b.id}`} variant="primary" className="flex-1 sm:flex-none">
           View details <ChevronRight size={15} aria-hidden />
         </ButtonLink>
@@ -79,7 +79,7 @@ export default function CustomerBookingsPage() {
     .sort((a, b) => (tab === 'upcoming' || tab === 'requests' ? a.startDate.localeCompare(b.startDate) : b.startDate.localeCompare(a.startDate)));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <HeroBanner title="My bookings" subtitle="Track your requests. Vendors reply within 24 hours, and you pay them directly.">
         <HeroSearch value={q} onChange={setQ} placeholder="Search by listing or vendor…" label="Search bookings" />
       </HeroBanner>
@@ -105,7 +105,7 @@ export default function CustomerBookingsPage() {
           </EmptyState>
         </Card>
       ) : (
-        <ul className="space-y-4">{rows.map((b) => <BookingCard key={b.id} b={b} />)}</ul>
+        <ul className="space-y-3">{rows.map((b) => <BookingCard key={b.id} b={b} />)}</ul>
       )}
       {all.length >= 100 && <p className="text-center text-[12px] text-text-muted">Showing your 100 most recent bookings.</p>}
     </div>

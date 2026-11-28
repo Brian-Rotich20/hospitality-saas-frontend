@@ -40,7 +40,7 @@ export function AppShell({ children }: { children: React.ReactNode; width?: numb
     <div className={`min-h-screen flex flex-col bg-page ${conversation ? '' : 'pb-16 lg:pb-0'}`}>
       <NavBar onMenu={openMenu} />
       <div className="flex-1 bg-[linear-gradient(180deg,#DCEFE1_0%,var(--color-page)_360px)]">
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-6 lg:py-8 flex gap-6 lg:gap-8 items-start">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 lg:py-6 flex gap-5 lg:gap-6 items-start">
           <Sidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
           <main id="main" className="flex-1 min-w-0">
             {user?.role === 'vendor' && <VendorStatusBanner />}

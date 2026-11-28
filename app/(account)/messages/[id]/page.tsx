@@ -159,7 +159,7 @@ export default function ConversationPage() {
   const otherSide = user?.role === 'vendor' ? 'customer' : 'vendor';
 
   return (
-    <div className="lg:grid lg:grid-cols-[300px_1fr] lg:gap-5 lg:h-[calc(100vh-var(--header-h,72px)-64px)]">
+    <div className="lg:grid lg:grid-cols-[300px_1fr] lg:gap-5 lg:h-[calc(100vh-var(--header-h,72px)-48px)]">
       {!isAdmin && (
         <aside className="hidden lg:flex flex-col bg-white border border-gray-200 rounded-2xl overflow-hidden min-h-0" aria-label="Conversations">
           <h2 className="px-4 py-3 text-sm font-bold text-gray-900 border-b border-gray-100">Messages</h2>
@@ -169,7 +169,7 @@ export default function ConversationPage() {
         </aside>
       )}
 
-      <section className={`flex flex-col bg-white border border-gray-200 rounded-2xl overflow-hidden h-[calc(100dvh-var(--header-h,64px)-48px)] lg:h-auto min-h-0 ${isAdmin ? 'lg:col-span-2' : ''}`}>
+      <section className={`flex flex-col bg-white border border-gray-200 rounded-2xl overflow-hidden h-[calc(100dvh-var(--header-h,64px)-40px)] lg:h-auto min-h-0 ${isAdmin ? 'lg:col-span-2' : ''}`}>
         <header className="flex items-center gap-3 px-4 py-3 border-b border-gray-100">
           <Link href={isAdmin ? '/admin/messages' : '/messages'} aria-label="Back to messages"
             className={`w-8 h-8 -ml-1 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 ${isAdmin ? '' : 'lg:hidden'}`}>
