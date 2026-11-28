@@ -7,12 +7,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
-import { Heart, MapPin } from 'lucide-react';
-import { customerService } from '../../../lib/api/endpoints';
+import { ArrowUpRight, Calendar, Clock, Heart, MapPin } from 'lucide-react';
+import { bookingsService, customerService } from '../../../lib/api/endpoints';
 import type { ApiError } from '../../../lib/api/client';
 import { useLoad } from '../../../lib/hooks/useLoad';
-import { Card, EmptyState, Notice, PageHeader, Skeleton } from '../../../components/ui/Surface';
-import { Button, ButtonLink } from '../../../components/ui/Button';
+import { Card, EmptyState, Notice, Skeleton } from '../../../components/ui/Surface';
+import { Button, ButtonLink, buttonClass } from '../../../components/ui/Button';
+import { HeroBanner, HeroSearch, StatCard, StatGrid, Thumb } from '../../../components/ui/Dashboard';
 
 interface SavedListing {
   id: string; title: string; slug: string; coverPhoto: string | null;
@@ -35,6 +36,13 @@ export default function SavedListingsPage() {
   const { data, error, loading, reload, setData } = useLoad(() => customerService.getSaved() as Promise<{ data: SavedListing[] }>, []);
   const [removing, setRemoving] = useState<string | null>(null);
   const items = data ?? [];
+  const bookings = useLoad(() => bookingsService.getMyBookings({ limit: 100 }), []);
+  const [q, setQ] = useState('');
+  const needle = q.trim().toLowerCase();
+  const shown = items.filter((l) => !needle || l.title.toLowerCase().includes(needle)
+    || [l.location?.area, l.location?.county].some((p) => p?.toLowerCase().includes(needle)));
+  const sent = bookings.data ? (bookings.data.length >= 100 ? '100+' : bookings.data.length) : '–';
+  const waiting = bookings.data ? bookings.data.filter((b) => b.status === 'requested').length : '–';
 
   const remove = async (l: SavedListing) => {
     if (removing) return;
@@ -57,8 +65,16 @@ export default function SavedListingsPage() {
   const verifyNeeded = error?.code === 'EMAIL_NOT_VERIFIED';
 
   return (
-    <div>
-      <PageHeader title="Saved" description="Listings you’ve saved to come back to." />
+    <div className="space-y-6">
+      <HeroBanner title="Saved" subtitle="Venues and services you’ve saved to come back to.">
+        <HeroSearch value={q} onChange={setQ} placeholder="Search your saved listings…" label="Search saved listings" />
+      </HeroBanner>
+
+      <StatGrid>
+        <StatCard label="Saved listings" value={data ? items.length : '–'} icon={<Heart size={20} />} tone="red" />
+        <StatCard label="Booking requests sent" value={sent} icon={<Calendar size={20} />} tone="green" href="/customer/bookings" />
+        <StatCard label="Awaiting reply" value={waiting} icon={<Clock size={20} />} tone="orange" href="/customer/bookings" />
+      </StatGrid>
 
       {verifyNeeded ? (
         <Notice tone="warning" title="Verify your email to save listings"
@@ -67,40 +83,42 @@ export default function SavedListingsPage() {
         <Notice tone="error" title="Could not load your saved listings"
           action={<Button size="sm" variant="secondary" onClick={() => void reload()}>Retry</Button>} />
       ) : loading && !data ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-64 rounded-2xl" />)}
+        <div className="grid gap-4 md:grid-cols-2" aria-busy="true">
+          {[0, 1].map((i) => <Skeleton key={i} className="h-48 rounded-2xl" />)}
         </div>
-      ) : items.length === 0 ? (
+      ) : shown.length === 0 ? (
         <Card>
-          <EmptyState icon={<Heart size={20} />} title="Nothing saved yet"
-            action={<ButtonLink href="/store" variant="primary">Browse listings</ButtonLink>}>
-            Tap the heart on any listing to keep it here.
+          <EmptyState icon={<Heart size={20} />} title={needle ? 'No saved listings match your search' : 'Nothing saved yet'}
+            action={needle ? undefined : <ButtonLink href="/store" variant="primary">Browse listings</ButtonLink>}>
+            {needle ? 'Try another name or place.' : 'Tap the heart on any listing to keep it here.'}
           </EmptyState>
         </Card>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((l) => {
+        <ul className="grid gap-4 md:grid-cols-2">
+          {shown.map((l) => {
             const place = [l.location?.area, l.location?.county].filter(Boolean).join(', ');
             return (
-              <li key={l.id} className="group bg-card border border-border rounded-2xl overflow-hidden flex flex-col">
-                <Link href={`/store/${l.id}`} className="block no-underline">
-                  <div className="aspect-[4/3] bg-surface-muted overflow-hidden">
-                    {l.coverPhoto
-                      // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={l.coverPhoto} alt="" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
-                      : null}
+              <li key={l.id} className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-[0_1px_3px_rgba(3,2,7,0.04)] flex flex-col">
+                <div className="flex gap-4">
+                  <Link href={`/store/${l.id}`} className="no-underline" tabIndex={-1} aria-hidden><Thumb src={l.coverPhoto} size={88} /></Link>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start gap-2">
+                      <Link href={`/store/${l.id}`} className="flex-1 min-w-0 text-[16px] font-semibold text-text-primary no-underline hover:text-primary line-clamp-2">{l.title}</Link>
+                      <button type="button" onClick={() => void remove(l)} disabled={removing === l.id}
+                        aria-label={`Remove ${l.title} from saved`} title="Remove from saved"
+                        className="shrink-0 -mt-1 -mr-1 w-9 h-9 rounded-full flex items-center justify-center text-error hover:bg-error-bg disabled:opacity-50 transition-colors">
+                        <Heart size={20} className="fill-current" aria-hidden />
+                      </button>
+                    </div>
+                    {place && <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-text-secondary"><MapPin size={14} className="text-primary shrink-0" aria-hidden /> <span className="truncate">{place}</span></p>}
+                    <p className="mt-1.5 text-[15px] font-bold text-text-primary tabular-nums">{priceLabel(l)}</p>
                   </div>
-                  <div className="px-4 pt-3.5">
-                    <p className="text-[15px] font-semibold text-text-primary line-clamp-2">{l.title}</p>
-                    {place && <p className="mt-1 flex items-center gap-1 text-[13px] text-text-secondary"><MapPin size={13} aria-hidden /> {place}</p>}
-                    <p className="mt-1.5 text-[14px] font-semibold text-text-primary tabular">{priceLabel(l)}</p>
-                  </div>
-                </Link>
-                <div className="mt-auto flex gap-2 px-4 pb-4 pt-3">
-                  <ButtonLink href={`/store/${l.id}/book`} variant="primary" size="sm" className="flex-1">Request to book</ButtonLink>
-                  <Button size="sm" variant="secondary" loading={removing === l.id} onClick={() => void remove(l)} aria-label={`Remove ${l.title} from saved`}>
-                    Remove
-                  </Button>
+                </div>
+                <div className="mt-4 pt-4 border-t border-border flex gap-2">
+                  <ButtonLink href={`/store/${l.id}/book`} variant="primary" className="flex-1">Request to book</ButtonLink>
+                  <Link href={`/store/${l.id}`} aria-label={`Open ${l.title}`} title="Open listing" className={buttonClass('secondary', 'md', 'w-10 !px-0')}>
+                    <ArrowUpRight size={17} aria-hidden />
+                  </Link>
                 </div>
               </li>
             );

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { HeroBanner } from '../../components/ui/Dashboard';
 import { useAuth } from '../../lib/auth/auth.context';
 import { useConversations } from '../../lib/messaging/unread';
 import { ConversationList, useBookingIndex } from '../../components/messaging/ConversationList';
@@ -12,12 +13,10 @@ export default function MessagesPage() {
   const index = useBookingIndex(!isAdmin);
 
   return (
-    <div className="max-w-[720px] mx-auto">
-      <h1 className="text-[22px] font-extrabold text-gray-900 tracking-tight mb-1">Messages</h1>
-      <p className="text-[13px] text-gray-500 mb-5">
-        Talk to the {user?.role === 'vendor' ? 'customers whose bookings you accepted' : 'vendors who accepted your bookings'}.
-        LinkMart does not handle payment; agree on it directly.
-      </p>
+    <div className="space-y-6">
+      <HeroBanner title="Messages"
+        subtitle={<>Talk to the {user?.role === 'vendor' ? 'customers whose bookings you accepted' : 'vendors who accepted your bookings'}. LinkMart does not handle payment; agree on it directly.</>} />
+      <div className="max-w-[820px]">
 
       {isAdmin ? (
         <p className="text-sm text-gray-600 bg-white border border-gray-200 rounded-2xl p-5">
@@ -29,6 +28,7 @@ export default function MessagesPage() {
           <ConversationList items={items} error={error} onRetry={() => void refresh()} index={index} />
         </div>
       )}
+      </div>
     </div>
   );
 }

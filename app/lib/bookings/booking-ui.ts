@@ -21,37 +21,37 @@ interface StatusMeta {
 
 export const BOOKING_STATUS_META: Record<BookingStatus, StatusMeta> = {
   requested: {
-    label: 'Awaiting reply', chip: 'bg-amber-50 text-amber-700 border border-amber-200', dot: 'bg-amber-400',
+    label: 'Awaiting reply', chip: 'bg-warning-bg text-warning border border-warning-border', dot: 'bg-brand',
     hex: { bg: '#FEF3C7', fg: '#92400E', dot: '#F59E0B' },
     customerHint: 'The vendor has 24 hours to accept or decline your request.',
     vendorHint: 'Accept or decline before the deadline, or the request expires.',
   },
   accepted: {
-    label: 'Accepted', chip: 'bg-emerald-50 text-emerald-700 border border-emerald-200', dot: 'bg-emerald-500',
+    label: 'Accepted', chip: 'bg-primary-subtle text-primary border border-[#B9DFC3]', dot: 'bg-primary',
     hex: { bg: '#D1FAE5', fg: '#065F46', dot: '#10B981' },
     customerHint: 'Confirmed by the vendor. Contact them to arrange payment and details.',
     vendorHint: 'You accepted this booking. The dates are now reserved.',
   },
   declined: {
-    label: 'Declined', chip: 'bg-red-50 text-red-600 border border-red-200', dot: 'bg-red-400',
+    label: 'Declined', chip: 'bg-error-bg text-error border border-error-border', dot: 'bg-error',
     hex: { bg: '#FEE2E2', fg: '#991B1B', dot: '#EF4444' },
     customerHint: 'The vendor could not take this booking.',
     vendorHint: 'You declined this request.',
   },
   expired: {
-    label: 'Expired', chip: 'bg-gray-100 text-gray-600 border border-gray-200', dot: 'bg-gray-400',
+    label: 'Expired', chip: 'bg-surface-muted text-text-secondary border border-border', dot: 'bg-text-muted',
     hex: { bg: '#F3F4F6', fg: '#4B5563', dot: '#9CA3AF' },
     customerHint: 'The vendor did not reply within 24 hours. You can send a new request.',
     vendorHint: 'This request expired because it was not answered within 24 hours.',
   },
   cancelled: {
-    label: 'Cancelled', chip: 'bg-gray-100 text-gray-500 border border-gray-200', dot: 'bg-gray-400',
+    label: 'Cancelled', chip: 'bg-surface-muted text-text-secondary border border-border', dot: 'bg-text-muted',
     hex: { bg: '#F3F4F6', fg: '#6B7280', dot: '#9CA3AF' },
     customerHint: 'This booking was cancelled.',
     vendorHint: 'This booking was cancelled.',
   },
   completed: {
-    label: 'Completed', chip: 'bg-violet-50 text-violet-700 border border-violet-200', dot: 'bg-violet-500',
+    label: 'Completed', chip: 'bg-[#030207]/[0.06] text-text-primary border border-border-strong', dot: 'bg-[#030207]',
     hex: { bg: '#EDE9FE', fg: '#5B21B6', dot: '#8B5CF6' },
     customerHint: 'This booking is complete. You can leave a review on the listing.',
     vendorHint: 'This booking is complete.',

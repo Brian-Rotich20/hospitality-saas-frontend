@@ -6,14 +6,16 @@
 
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Clock, Plus } from 'lucide-react';
+import { Calendar, CalendarCheck, Clock, LayoutList, MessageSquare, Plus, Users } from 'lucide-react';
 import { bookingsService, listingsService, vendorsService } from '../../../lib/api/endpoints';
 import { useLoad } from '../../../lib/hooks/useLoad';
 import { useConversations, isUnread, useSeen } from '../../../lib/messaging/unread';
 import { deadlineLabel, formatDateRange, todayInNairobi } from '../../../lib/bookings/booking-ui';
 import type { BookingSummary } from '../../../lib/types/booking';
-import { Card, EmptyState, Notice, PageHeader, Skeleton } from '../../../components/ui/Surface';
-import { Button, ButtonLink } from '../../../components/ui/Button';
+import { EmptyState, Notice, Skeleton } from '../../../components/ui/Surface';
+import { Button } from '../../../components/ui/Button';
+import { HeroBanner, HeroLink, ItemRow, Meta, SectionCard, StatCard, StatGrid, Thumb } from '../../../components/ui/Dashboard';
+import { BookingStatusBadge } from '../../../components/bookings/BookingStatusBadge';
 
 interface VendorMe { businessName?: string; profileComplete?: boolean; missing?: string[] }
 interface MyListing { id: string; status: string }
@@ -25,18 +27,16 @@ function BookingRow({ b, deadline }: { b: BookingSummary; deadline?: boolean }) 
   const urgent = deadline && b.respondBy && new Date(b.respondBy).getTime() - Date.now() < 3 * 3600_000;
   return (
     <li>
-      <Link href={`/vendor/bookings/${b.id}`} className="flex items-center gap-3 px-5 py-3.5 no-underline hover:bg-page transition-colors">
-        <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold text-text-primary truncate">{b.customer?.fullName || 'Customer'} · {b.guests.toLocaleString()} guest{b.guests === 1 ? '' : 's'}</p>
-          <p className="text-[13px] text-text-secondary truncate">{b.listing?.title} · {formatDateRange(b.startDate, b.endDate)}</p>
-        </div>
-        {deadline && (
-          <span className={`shrink-0 flex items-center gap-1 text-[13px] font-semibold tabular ${urgent ? 'text-error' : 'text-warning'}`}>
-            <Clock size={13} aria-hidden /> {left ? left.replace(/^in /, '') : 'Due now'}
-          </span>
-        )}
-        <ChevronRight size={16} className="shrink-0 text-text-muted" aria-hidden />
-      </Link>
+      <ItemRow href={`/vendor/bookings/${b.id}`}
+        thumb={<Thumb src={b.listing?.coverPhoto} size={64} fallback={<Calendar size={20} aria-hidden />} />}
+        title={b.customer?.fullName || 'Customer'}
+        subtitle={b.listing?.title}
+        meta={<>
+          <Meta icon={<Calendar size={14} />}>{formatDateRange(b.startDate, b.endDate)}</Meta>
+          <Meta icon={<Users size={14} />}>{b.guests.toLocaleString()} guest{b.guests === 1 ? '' : 's'}</Meta>
+          {deadline && <Meta icon={<Clock size={14} />} tone={urgent ? 'error' : 'warning'}>{left ? `Reply ${left}` : 'Due now'}</Meta>}
+        </>}
+        right={<BookingStatusBadge status={b.status} size="md" />} />
     </li>
   );
 }
@@ -58,15 +58,19 @@ export default function VendorDashboardPage() {
   const missing = me.data?.missing ?? [];
   const anyError = pending.error || accepted.error || listings.error;
 
-  const title = pending.loading && !pending.data ? 'Today'
-    : requests.length === 0 ? 'No requests waiting'
-    : `${requests.length} request${requests.length === 1 ? '' : 's'} to answer`;
+  const greeting = me.data?.businessName ? `Welcome back, ${me.data.businessName}` : 'Welcome back';
+  const date = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Nairobi' }).format(new Date());
+  const fig = (ok: unknown, v: string | number) => (ok ? v : '–');
 
   return (
-    <div className="max-w-[880px] mx-auto space-y-5">
-      <PageHeader title={title}
-        description={me.data?.businessName ? `${me.data.businessName} · ${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Nairobi' }).format(new Date())}` : undefined}
-        actions={<ButtonLink href="/vendor/listings/new" variant="secondary"><Plus size={16} aria-hidden /> New listing</ButtonLink>} />
+    <div className="space-y-6">
+      <HeroBanner title={greeting}
+        subtitle={pending.loading && !pending.data ? date
+          : requests.length ? `${date} · ${requests.length} request${requests.length === 1 ? '' : 's'} waiting for your reply.`
+          : `${date} · You’re up to date with requests.`}>
+        <HeroLink href="/vendor/listings/new" tone="brand"><Plus size={16} aria-hidden /> New listing</HeroLink>
+        <HeroLink href="/vendor/bookings" tone="outline">All bookings</HeroLink>
+      </HeroBanner>
 
       {anyError && (
         <Notice tone="error" title="Some of your dashboard couldn’t be loaded"
@@ -80,33 +84,25 @@ export default function VendorDashboardPage() {
         </Notice>
       )}
 
-      <Card title="Waiting for your reply" description="Requests expire if you don’t accept or decline within 24 hours." padded={false}
-        action={requests.length > 0 ? <Link href="/vendor/bookings" className="text-[13px] font-semibold text-text-secondary hover:text-text-primary">All bookings</Link> : undefined}>
-        {pending.loading && !pending.data ? <div className="p-5 space-y-3"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
-          : requests.length === 0 ? <EmptyState title="You’re up to date">New booking requests will appear here.</EmptyState>
-          : <ul className="divide-y divide-border">{requests.slice(0, 6).map((b) => <BookingRow key={b.id} b={b} deadline />)}</ul>}
-      </Card>
+      <StatGrid cols={4}>
+        <StatCard label="Requests to answer" value={fig(pending.data, requests.length)} icon={<Clock size={20} />} tone="orange" href="/vendor/bookings" />
+        <StatCard label="Upcoming bookings" value={fig(accepted.data, accepted.data && accepted.data.length >= 100 ? '100+' : upcoming.length)} icon={<CalendarCheck size={20} />} tone="green" href="/vendor/bookings" />
+        <StatCard label="Listings live" value={fig(listings.data, `${live}/${total}`)} icon={<LayoutList size={20} />} tone="ink" href="/vendor/listings" />
+        <StatCard label="Unread messages" value={fig(inbox.items, unread)} icon={<MessageSquare size={20} />} tone={unread ? 'red' : 'ink'} href="/messages" />
+      </StatGrid>
 
-      <Card title="Coming up" padded={false}>
-        {accepted.loading && !accepted.data ? <div className="p-5"><Skeleton className="h-10 w-full" /></div>
-          : upcoming.length === 0 ? <EmptyState title="No upcoming bookings">Accepted bookings appear here until they’re over.</EmptyState>
-          : <ul className="divide-y divide-border">{upcoming.slice(0, 5).map((b) => <BookingRow key={b.id} b={b} />)}</ul>}
-      </Card>
+      <SectionCard title="Waiting for your reply" description="Requests expire if you don’t accept or decline within 24 hours."
+        viewAll={requests.length > 0 ? { href: '/vendor/bookings' } : undefined}>
+        {pending.loading && !pending.data ? <div className="space-y-3"><Skeleton className="h-[92px] w-full rounded-xl" /><Skeleton className="h-[92px] w-full rounded-xl" /></div>
+          : requests.length === 0 ? <EmptyState icon={<Clock size={20} />} title="You’re up to date">New booking requests will appear here.</EmptyState>
+          : <ul className="space-y-3">{requests.slice(0, 5).map((b) => <BookingRow key={b.id} b={b} deadline />)}</ul>}
+      </SectionCard>
 
-      <section aria-label="At a glance" className="grid grid-cols-2 sm:grid-cols-3 gap-px overflow-hidden rounded-2xl border border-border bg-border">
-        <Link href="/vendor/listings" className="bg-card px-5 py-4 no-underline hover:bg-page">
-          <p className="text-[13px] text-text-secondary">Listings live</p>
-          <p className="mt-0.5 text-[22px] font-bold text-text-primary tabular">{listings.data ? `${live} of ${total}` : '–'}</p>
-        </Link>
-        <Link href="/messages" className="bg-card px-5 py-4 no-underline hover:bg-page">
-          <p className="text-[13px] text-text-secondary">Unread conversations</p>
-          <p className={`mt-0.5 text-[22px] font-bold tabular ${unread ? 'text-brand-text' : 'text-text-primary'}`}>{inbox.items ? unread : '–'}</p>
-        </Link>
-        <Link href="/vendor/bookings" className="bg-card px-5 py-4 no-underline hover:bg-page col-span-2 sm:col-span-1">
-          <p className="text-[13px] text-text-secondary">Upcoming bookings</p>
-          <p className="mt-0.5 text-[22px] font-bold text-text-primary tabular">{accepted.data ? (accepted.data.length >= 100 ? '100+' : upcoming.length) : '–'}</p>
-        </Link>
-      </section>
+      <SectionCard title="Coming up" viewAll={upcoming.length > 0 ? { href: '/vendor/bookings' } : undefined}>
+        {accepted.loading && !accepted.data ? <Skeleton className="h-[92px] w-full rounded-xl" />
+          : upcoming.length === 0 ? <EmptyState icon={<CalendarCheck size={20} />} title="No upcoming bookings">Accepted bookings appear here until they’re over.</EmptyState>
+          : <ul className="space-y-3">{upcoming.slice(0, 5).map((b) => <BookingRow key={b.id} b={b} />)}</ul>}
+      </SectionCard>
     </div>
   );
 }
