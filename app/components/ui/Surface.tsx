@@ -38,11 +38,11 @@ export function Card({ title, description, action, children, className = '', pad
   as?: 'section' | 'div' | 'article';
 }) {
   return (
-    <Tag className={`bg-card border border-border rounded-2xl ${className}`}>
+    <Tag className={`bg-card border border-border rounded-2xl shadow-[0_1px_3px_rgba(3,2,7,0.04)] ${className}`}>
       {(title || action) && (
         <header className={`flex items-start justify-between gap-3 ${padded ? 'px-5 pt-5' : 'px-5 py-4 border-b border-border'}`}>
           <div className="min-w-0">
-            {title && <h2 className="text-[16px] font-semibold text-text-primary">{title}</h2>}
+            {title && <h2 className="text-[17px] font-semibold text-text-primary">{title}</h2>}
             {description && <p className="mt-0.5 text-[13px] text-text-secondary">{description}</p>}
           </div>
           {action && <div className="shrink-0">{action}</div>}

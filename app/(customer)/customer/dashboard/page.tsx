@@ -1,39 +1,37 @@
 'use client';
 
-// Customer home: requests still waiting for a vendor (with the vendor's deadline) and
-// bookings coming up. Data: GET /bookings/me (the customer's own bookings).
+// Customer home: a welcome banner, three live figures, upcoming bookings and a few listings to
+// explore. Data: GET /bookings/me (the customer's own bookings), GET /users/me/saved and
+// GET /listings (public catalogue).
 
 import { useMemo } from 'react';
-import Link from 'next/link';
-import { ChevronRight, Clock } from 'lucide-react';
-import { bookingsService } from '../../../lib/api/endpoints';
+import { Calendar, Clock, Heart, Search, Users } from 'lucide-react';
+import { bookingsService, customerService, listingsService } from '../../../lib/api/endpoints';
 import { useLoad } from '../../../lib/hooks/useLoad';
 import { useAuth } from '../../../lib/auth/auth.context';
 import { deadlineLabel, formatDateRange, todayInNairobi } from '../../../lib/bookings/booking-ui';
 import type { BookingSummary } from '../../../lib/types/booking';
-import { Card, EmptyState, Notice, PageHeader, Skeleton } from '../../../components/ui/Surface';
+import type { Listing } from '../../../lib/types/listing';
+import { EmptyState, Notice, Skeleton } from '../../../components/ui/Surface';
 import { Button, ButtonLink } from '../../../components/ui/Button';
+import { HeroBanner, HeroLink, ItemRow, Meta, SectionCard, StatCard, StatGrid, Thumb } from '../../../components/ui/Dashboard';
+import { BookingStatusBadge } from '../../../components/bookings/BookingStatusBadge';
+import { ListingCard } from '../../../components/listings/ListingCard';
 
-function Row({ b, waiting }: { b: BookingSummary; waiting?: boolean }) {
-  const left = waiting ? deadlineLabel(b.respondBy) : null;
+function BookingItem({ b }: { b: BookingSummary }) {
+  const left = b.status === 'requested' ? deadlineLabel(b.respondBy) : null;
   return (
     <li>
-      <Link href={`/customer/bookings/${b.id}`} className="flex items-center gap-3 px-5 py-3.5 no-underline hover:bg-page transition-colors">
-        <div className="w-12 h-12 rounded-lg bg-surface-muted overflow-hidden shrink-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {b.listing?.coverPhoto && <img src={b.listing.coverPhoto} alt="" className="w-full h-full object-cover" />}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold text-text-primary truncate">{b.listing?.title ?? 'Booking'}</p>
-          <p className="text-[13px] text-text-secondary truncate">{b.vendor?.businessName ? `${b.vendor.businessName} · ` : ''}{formatDateRange(b.startDate, b.endDate)}</p>
-        </div>
-        {waiting && (
-          <span className="shrink-0 flex items-center gap-1 text-[13px] font-semibold text-warning tabular">
-            <Clock size={13} aria-hidden /> {left ? `Reply ${left}` : 'Reply due'}
-          </span>
-        )}
-        <ChevronRight size={16} className="shrink-0 text-text-muted" aria-hidden />
-      </Link>
+      <ItemRow href={`/customer/bookings/${b.id}`}
+        thumb={<Thumb src={b.listing?.coverPhoto} size={64} fallback={<Calendar size={20} aria-hidden />} />}
+        title={b.listing?.title ?? 'Booking'}
+        subtitle={b.vendor?.businessName}
+        meta={<>
+          <Meta icon={<Calendar size={14} />}>{formatDateRange(b.startDate, b.endDate)}</Meta>
+          <Meta icon={<Users size={14} />}>{b.guests.toLocaleString()} guest{b.guests === 1 ? '' : 's'}</Meta>
+          {b.status === 'requested' && <Meta icon={<Clock size={14} />} tone="warning">{left ? `Reply ${left}` : 'Reply due'}</Meta>}
+        </>}
+        right={<BookingStatusBadge status={b.status} size="md" />} />
     </li>
   );
 }
@@ -41,45 +39,56 @@ function Row({ b, waiting }: { b: BookingSummary; waiting?: boolean }) {
 export default function CustomerDashboardPage() {
   const { user } = useAuth();
   const today = useMemo(() => todayInNairobi(), []);
-  const { data, error, loading, reload } = useLoad(() => bookingsService.getMyBookings({ limit: 100 }), []);
-  const all = data ?? [];
+  const bookings = useLoad(() => bookingsService.getMyBookings({ limit: 100 }), []);
+  const saved = useLoad(() => customerService.getSaved() as Promise<{ data: unknown[] }>, []);
+  const explore = useLoad(() => listingsService.getAll({ limit: 3, sortBy: 'popular' }), []);
+
+  const all = bookings.data ?? [];
   const waiting = all.filter((b) => b.status === 'requested');
   const upcoming = all.filter((b) => b.status === 'accepted' && b.endDate >= today).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const list = [...waiting, ...upcoming].slice(0, 4);
   const first = user?.fullName?.split(' ')[0];
+  const fig = (n: number) => (bookings.data ? (n >= 100 ? '100+' : n) : '–');
 
   return (
-    <div className="max-w-[880px] mx-auto space-y-5">
-      <PageHeader title={first ? `Hello, ${first}` : 'Your bookings'}
-        description={loading && !data ? undefined
-          : waiting.length ? `${waiting.length} request${waiting.length === 1 ? ' is' : 's are'} waiting for a vendor’s reply.`
-          : upcoming.length ? `You have ${upcoming.length} upcoming booking${upcoming.length === 1 ? '' : 's'}.`
-          : 'Find a venue or service and send a booking request.'}
-        actions={<ButtonLink href="/store" variant="primary">Browse listings</ButtonLink>} />
+    <div className="space-y-6">
+      <HeroBanner title={first ? `Welcome back, ${first}` : 'Welcome back'}
+        subtitle="Discover venues, caterers and event services, and send your next booking request.">
+        <HeroLink href="/store"><Search size={16} aria-hidden /> Explore listings</HeroLink>
+        <HeroLink href="/customer/bookings" tone="outline">My bookings</HeroLink>
+      </HeroBanner>
 
-      {error && <Notice tone="error" title="Could not load your bookings" action={<Button size="sm" variant="secondary" onClick={() => void reload()}>Retry</Button>} />}
+      <StatGrid>
+        <StatCard label="Upcoming" value={fig(upcoming.length)} icon={<Calendar size={20} />} tone="green" href="/customer/bookings" />
+        <StatCard label="Awaiting reply" value={fig(waiting.length)} icon={<Clock size={20} />} tone="orange" href="/customer/bookings" />
+        <StatCard label="Saved" value={saved.data ? saved.data.length : '–'} icon={<Heart size={20} />} tone="ink" href="/customer/saved" />
+      </StatGrid>
 
-      {loading && !data ? (
-        <div className="space-y-4"><Skeleton className="h-40 w-full rounded-2xl" /><Skeleton className="h-40 w-full rounded-2xl" /></div>
-      ) : !error && all.length === 0 ? (
-        <Card>
-          <EmptyState title="No bookings yet" action={<ButtonLink href="/store" variant="primary">Browse listings</ButtonLink>}>
+      {bookings.error && <Notice tone="error" title="Could not load your bookings" action={<Button size="sm" variant="secondary" onClick={() => void bookings.reload()}>Retry</Button>} />}
+
+      <SectionCard title="Upcoming bookings" viewAll={{ href: '/customer/bookings' }}>
+        {bookings.loading && !bookings.data ? (
+          <div className="space-y-3"><Skeleton className="h-[92px] w-full rounded-xl" /><Skeleton className="h-[92px] w-full rounded-xl" /></div>
+        ) : list.length === 0 ? (
+          <EmptyState icon={<Calendar size={20} />} title={all.length ? 'Nothing coming up' : 'No bookings yet'}
+            action={<ButtonLink href="/store" variant="primary">Browse listings</ButtonLink>}>
             Send a request to a vendor; they reply within 24 hours and you pay them directly.
           </EmptyState>
-        </Card>
-      ) : (
-        <>
-          {waiting.length > 0 && (
-            <Card title="Waiting for a reply" description="Vendors have 24 hours to accept or decline." padded={false}>
-              <ul className="divide-y divide-border">{waiting.map((b) => <Row key={b.id} b={b} waiting />)}</ul>
-            </Card>
+        ) : (
+          <ul className="space-y-3">{list.map((b) => <BookingItem key={b.id} b={b} />)}</ul>
+        )}
+      </SectionCard>
+
+      {(explore.loading || (explore.data?.length ?? 0) > 0) && (
+        <SectionCard title="Explore on LinkMart" viewAll={{ href: '/store', label: 'View all' }}>
+          {explore.loading && !explore.data ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72 rounded-2xl" />)}</div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {(explore.data as Listing[]).slice(0, 3).map((l) => <ListingCard key={l.id} listing={l} />)}
+            </div>
           )}
-          <Card title="Coming up" padded={false}
-            action={<Link href="/customer/bookings" className="text-[13px] font-semibold text-text-secondary hover:text-text-primary">All bookings</Link>}>
-            {upcoming.length === 0
-              ? <EmptyState title="Nothing coming up">Accepted bookings appear here until they’re over.</EmptyState>
-              : <ul className="divide-y divide-border">{upcoming.slice(0, 5).map((b) => <Row key={b.id} b={b} />)}</ul>}
-          </Card>
-        </>
+        </SectionCard>
       )}
     </div>
   );

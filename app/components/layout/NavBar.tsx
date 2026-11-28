@@ -44,7 +44,8 @@ function SearchForm({ className = '' }: { className?: string }) {
   );
 }
 
-export function NavBar() {
+/** In the signed-in areas the menu button opens the role sidebar and the phone search row is dropped. */
+export function NavBar({ onMenu }: { onMenu?: () => void } = {}) {
   const { user, isAuthenticated } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
@@ -77,7 +78,7 @@ export function NavBar() {
   return (
     <header ref={headerRef} className="sticky top-0 z-50 bg-primary text-white shadow-[0_2px_8px_rgba(3,2,7,0.15)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 lg:h-[72px] flex items-center gap-3 lg:gap-6">
-        <button onClick={() => setMenuOpen((v) => !v)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}
+        <button onClick={() => (onMenu ? onMenu() : setMenuOpen((v) => !v))} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={onMenu ? undefined : menuOpen}
           className="lg:hidden -ml-1 w-10 h-10 flex items-center justify-center rounded-lg hover:bg-white/10">
           {menuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
@@ -115,9 +116,9 @@ export function NavBar() {
         </nav>
       </div>
 
-      <div className="md:hidden px-4 pb-3">
+      {!onMenu && <div className="md:hidden px-4 pb-3">
         <SearchForm />
-      </div>
+      </div>}
 
       {menuOpen && (
         <MobileDrawer navLinks={shortcuts} isAuthenticated={isAuthenticated} onClose={() => setMenuOpen(false)} />

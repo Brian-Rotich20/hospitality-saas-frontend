@@ -6,6 +6,7 @@ import { bookingsService } from '../../../lib/api/endpoints';
 import { LoadingSpinner } from '../../../components/common/LoadingSpinner';
 import type { BookingSummary } from '../../../lib/types/booking';
 import { Calendar, CheckCircle2, XCircle, BarChart3, Clock, Zap, AlertCircle, Hourglass } from 'lucide-react';
+import { HeroBanner } from '../../../components/ui/Dashboard';
 
 // Booking counts only: LinkMart does not process or know booking payments, so there is no revenue figure.
 interface Analytics {
@@ -77,13 +78,10 @@ export default function VendorAnalyticsPage() {
 
   return (
     <div style={{ fontFamily: 'inherit' }}>
+      <div className="mb-5"><HeroBanner title="Analytics" subtitle="Booking requests and how you responded (latest 100 bookings)." /></div>
 
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 28, gap: 16, flexWrap: 'wrap' }}>
-        <div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: 'var(--color-text-primary)', margin: '0 0 4px', letterSpacing: '-0.02em' }}>Analytics</h1>
-          <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: 0 }}>Booking requests and how you responded (latest 100 bookings)</p>
-        </div>
+      {/* Timeframe */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', marginBottom: 20, gap: 16, flexWrap: 'wrap' }}>
         {/* Timeframe pills */}
         <div style={{ display: 'flex', gap: 6, background: 'var(--color-surface-muted)', padding: 4, borderRadius: 10 }}>
           {(['week', 'month', 'year'] as Timeframe[]).map(p => (

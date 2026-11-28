@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { HeroBanner } from '../../../../components/ui/Dashboard';
 import { errorMessage } from '../../../../lib/api/client';
 import { useAuth }         from '../../../../lib/auth/auth.context';
 import { customerService, uploadService } from '../../../../lib/api/endpoints';
@@ -72,11 +73,9 @@ export default function ProfilePage() {
   if (loading) return <LoadingSpinner fullPage />;
 
   return (
-    <div className="max-w-lg space-y-5">
-      <div>
-        <h1 className="text-xl font-black text-gray-900 tracking-tight mb-0.5">My Profile</h1>
-        <p className="text-sm text-gray-500">Update your personal information.</p>
-      </div>
+    <div className="space-y-5">
+      <HeroBanner title="My Profile" subtitle="Update your personal information and photo." />
+      <div className="max-w-[640px] space-y-5">
 
       {/* Avatar card */}
       {/* Avatar card */}
@@ -178,6 +177,7 @@ export default function ProfilePage() {
             : <><Save size={13} /> Save Changes</>}
         </button>
       </form>
+      </div>
     </div>
   );
 }
