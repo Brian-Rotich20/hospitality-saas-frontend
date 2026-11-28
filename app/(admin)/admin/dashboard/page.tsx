@@ -4,11 +4,12 @@
 // count endpoint and lists return at most 100 rows, so a full page is shown as "100+".
 
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { CalendarClock, Flag, Receipt, Store, Activity } from 'lucide-react';
 import { adminBillingService, adminModerationService, adminOperationsService, adminService } from '../../../lib/api/endpoints';
 import { useLoad } from '../../../lib/hooks/useLoad';
 import { formatMoney } from '../../../lib/subscriptions/subscription-ui';
-import { Badge, Card, Notice, PageHeader, Skeleton } from '../../../components/ui/Surface';
+import { Badge, Notice, Skeleton } from '../../../components/ui/Surface';
+import { HeroBanner, HeroLink, SectionCard, StatCard, StatGrid } from '../../../components/ui/Dashboard';
 import { Button } from '../../../components/ui/Button';
 
 const CAP = 100;
@@ -30,17 +31,20 @@ export default function AdminDashboardPage() {
   const activePlan = plans.data?.find((p) => p.isActive) ?? null;
   const h = health.data;
 
-  const attention = [
-    { label: 'Payments to review', value: h ? h.payments.awaitingReview : null, href: '/admin/payments', urgent: (h?.payments.awaitingReview ?? 0) > 0 },
-    { label: 'Reported messages', value: reports.data ? new Set(reports.data.map((r) => r.message.id)).size : null, href: '/admin/messages', urgent: (reports.data?.length ?? 0) > 0 },
-    { label: 'Requests awaiting a vendor', value: requests.data ? capped(requests.data.length) : null, href: '/admin/bookings', urgent: false },
-    { label: 'Suspended vendors', value: suspended.data ? capped(suspended.data.length) : null, href: '/admin/vendors', urgent: false },
-  ];
+  const reportCount = reports.data ? new Set(reports.data.map((r) => r.message.id)).size : null;
+  const toReview = h ? h.payments.awaitingReview : null;
   const anyError = health.error || requests.error || suspended.error || reports.error || plans.error;
+  const healthy = h ? h.database && h.redis && h.alive && h.outbox.deadLettered === 0 : null;
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Overview" description="What needs attention across LinkMart today." />
+      <HeroBanner title="Platform overview"
+        subtitle={healthy === null ? 'What needs attention across LinkMart today.'
+          : healthy ? 'All systems are running. Here is what needs a person today.'
+          : 'Something in the system needs attention: see System below.'}>
+        <HeroLink href="/admin/vendors">Vendors</HeroLink>
+        <HeroLink href="/admin/bookings" tone="outline">Bookings</HeroLink>
+      </HeroBanner>
 
       {anyError && (
         <Notice tone="error" title="Some figures couldn’t be loaded"
@@ -54,39 +58,34 @@ export default function AdminDashboardPage() {
         </Notice>
       )}
 
-      <Card title="Needs attention" padded={false}>
-        <ul className="divide-y divide-border">
-          {attention.map((a) => (
-            <li key={a.label}>
-              <Link href={a.href} className="flex items-center gap-3 px-5 py-4 no-underline hover:bg-page transition-colors">
-                <span className="flex-1 text-[15px] text-text-primary">{a.label}</span>
-                {a.value === null ? <Skeleton className="h-5 w-8" />
-                  : <span className={`text-[17px] font-bold tabular ${a.urgent ? 'text-brand-text' : 'text-text-primary'}`}>{a.value}</span>}
-                <ChevronRight size={16} className="text-text-muted" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      <StatGrid cols={4}>
+        <StatCard label="Payments to review" value={toReview ?? '–'} icon={<Receipt size={20} />} tone={toReview ? 'red' : 'green'} href="/admin/payments" />
+        <StatCard label="Reported messages" value={reportCount ?? '–'} icon={<Flag size={20} />} tone={reportCount ? 'orange' : 'green'} href="/admin/messages" />
+        <StatCard label="Awaiting a vendor" value={requests.data ? capped(requests.data.length) : '–'} icon={<CalendarClock size={20} />} tone="ink" href="/admin/bookings" />
+        <StatCard label="Suspended vendors" value={suspended.data ? capped(suspended.data.length) : '–'} icon={<Store size={20} />} tone="ink" href="/admin/vendors" />
+      </StatGrid>
 
-      <div className="grid gap-5 lg:grid-cols-2 items-start">
-        <Card title="Subscription price" action={<Link href="/admin/subscriptions" className="text-[13px] font-semibold text-text-secondary hover:text-text-primary">Manage</Link>}>
+      <div className="grid gap-6 lg:grid-cols-2 items-start">
+        <SectionCard title="Subscription price" viewAll={{ href: '/admin/subscriptions', label: 'Manage' }}>
           {plans.loading && !plans.data ? <Skeleton className="h-8 w-40" /> : activePlan ? (
-            <p className="text-[22px] font-bold tabular">{formatMoney(activePlan.amountMinor, activePlan.currency)}<span className="text-[14px] font-medium text-text-secondary"> per {activePlan.interval} · {activePlan.name}</span></p>
+            <div className="rounded-xl bg-page px-4 py-4">
+              <p className="text-[26px] font-bold text-primary tabular-nums">{formatMoney(activePlan.amountMinor, activePlan.currency)}</p>
+              <p className="mt-0.5 text-[14px] text-text-secondary">per {activePlan.interval} · {activePlan.name}</p>
+            </div>
           ) : <p className="text-[15px] text-text-secondary">Not set</p>}
-        </Card>
+        </SectionCard>
 
-        <Card title="System">
+        <SectionCard title="System" action={<Activity size={18} className="text-text-muted" aria-hidden />}>
           {!h ? <Skeleton className="h-24 w-full" /> : (
-            <ul className="space-y-2.5 text-[14px]">
-              <li className="flex justify-between"><span>Database</span>{h.database ? <Badge tone="success" dot>OK</Badge> : <Badge tone="error" dot>Down</Badge>}</li>
-              <li className="flex justify-between"><span>Redis</span>{h.redis ? <Badge tone="success" dot>OK</Badge> : <Badge tone="error" dot>Down</Badge>}</li>
-              <li className="flex justify-between"><span>Background worker</span>{h.alive ? <Badge tone="success" dot>Running</Badge> : <Badge tone="error" dot>Not running</Badge>}</li>
-              <li className="flex justify-between"><span>Emails waiting</span><span className="tabular font-semibold">{h.outbox.pending}</span></li>
-              <li className="flex justify-between"><span>Emails failed</span>{h.outbox.deadLettered > 0 ? <Badge tone="error">{h.outbox.deadLettered}</Badge> : <span className="tabular font-semibold">0</span>}</li>
+            <ul className="divide-y divide-border text-[14px]">
+              <li className="flex justify-between py-2.5 first:pt-0"><span>Database</span>{h.database ? <Badge tone="success" dot>OK</Badge> : <Badge tone="error" dot>Down</Badge>}</li>
+              <li className="flex justify-between py-2.5"><span>Redis</span>{h.redis ? <Badge tone="success" dot>OK</Badge> : <Badge tone="error" dot>Down</Badge>}</li>
+              <li className="flex justify-between py-2.5"><span>Background worker</span>{h.alive ? <Badge tone="success" dot>Running</Badge> : <Badge tone="error" dot>Not running</Badge>}</li>
+              <li className="flex justify-between py-2.5"><span>Emails waiting</span><span className="tabular-nums font-semibold">{h.outbox.pending}</span></li>
+              <li className="flex justify-between py-2.5 last:pb-0"><span>Emails failed</span>{h.outbox.deadLettered > 0 ? <Badge tone="error">{h.outbox.deadLettered}</Badge> : <span className="tabular-nums font-semibold">0</span>}</li>
             </ul>
           )}
-        </Card>
+        </SectionCard>
       </div>
     </div>
   );

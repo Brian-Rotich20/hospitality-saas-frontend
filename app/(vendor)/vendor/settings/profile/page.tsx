@@ -14,7 +14,8 @@ import { uploadService, vendorsService } from '../../../../lib/api/endpoints';
 import type { ApiError } from '../../../../lib/api/client';
 import type { PayoutDetailsInput, Vendor } from '../../../../lib/types/vendor';
 import { CONTACT_LABEL, formatPhone, isValidEmail, normalisePhone } from '../../../../lib/vendors/contact';
-import { Card, Notice, PageHeader, Skeleton } from '../../../../components/ui/Surface';
+import { Card, Notice, Skeleton } from '../../../../components/ui/Surface';
+import { ProfileHeader } from '../../../../components/vendor/ProfileHeader';
 import { Button } from '../../../../components/ui/Button';
 
 type Field = 'businessName' | 'businessEmail' | 'phoneNumber' | 'whatsappNumber';
@@ -111,16 +112,16 @@ export default function BusinessProfilePage() {
 
   if (loadError) {
     return (
-      <div className="max-w-[760px] mx-auto">
-        <PageHeader title="Business profile" />
+      <div>
+        <ProfileHeader active="business" />
         <Notice tone="error" title={loadError} action={<Button size="sm" variant="secondary" onClick={() => void load()}>Retry</Button>} />
       </div>
     );
   }
   if (!vendor) {
     return (
-      <div className="max-w-[760px] mx-auto" aria-busy="true">
-        <Skeleton className="h-8 w-56 mb-2" /><Skeleton className="h-5 w-80 mb-6" />
+      <div aria-busy="true">
+        <ProfileHeader active="business" />
         <Skeleton className="h-40 w-full rounded-2xl mb-5" /><Skeleton className="h-64 w-full rounded-2xl" />
       </div>
     );
@@ -129,9 +130,8 @@ export default function BusinessProfilePage() {
   const missing = vendor.contactMissing ?? [];
 
   return (
-    <div className="max-w-[760px] mx-auto space-y-5">
-      <PageHeader title="Business profile"
-        description={<>How your business appears to customers on every listing. Your sign-in email and password are under <Link href="/vendor/settings/account" className="font-semibold text-primary underline underline-offset-2">Account</Link>.</>} />
+    <div className="space-y-5">
+      <ProfileHeader active="business" />
 
       {missing.length > 0 && (
         <Notice tone="warning" title="Add your contact details to publish listings">

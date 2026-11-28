@@ -26,7 +26,7 @@ const SIZE: Record<Size, string> = {
 
 export function buttonClass(variant: Variant = 'primary', size: Size = 'md', extra = '') {
   return `inline-flex items-center justify-center font-semibold whitespace-nowrap no-underline select-none
-    transition-colors duration-150 disabled:cursor-not-allowed ${VARIANT[variant]} ${SIZE[size]} ${extra}`;
+    transition-colors duration-150 disabled:cursor-not-allowed [&_svg]:shrink-0 ${VARIANT[variant]} ${SIZE[size]} ${extra}`;
 }
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

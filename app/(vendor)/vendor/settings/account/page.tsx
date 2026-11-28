@@ -7,6 +7,7 @@ import { customerService, uploadService } from '../../../../lib/api/endpoints';
 import { LoadingSpinner } from '../../../../components/common/LoadingSpinner';
 import { Save, Loader2, Camera, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { ProfileHeader } from '../../../../components/vendor/ProfileHeader';
 
 export default function VendorAccountPage() {
   const { user } = useAuth();
@@ -108,18 +109,14 @@ export default function VendorAccountPage() {
     }
   };
 
-  if (loading) return <LoadingSpinner fullPage text="Loading..." />;
+  if (loading) return <div><ProfileHeader active="account" /><LoadingSpinner text="Loading…" /></div>;
 
   const displayedAvatar = avatarPreview || avatarUrl;
 
   return (
-    <div className="max-w-[520px]">
-      <div className="mb-5">
-        <h1 className="text-xl font-extrabold text-text-primary m-0 mb-1 tracking-tight">Your account</h1>
-        <p className="text-[13px] text-text-muted m-0">
-          Personal details tied to your login — separate from your business profile
-        </p>
-      </div>
+    <div>
+      <ProfileHeader active="account" />
+      <div className="max-w-[640px]">
 
       {/* Avatar card */}
       <div className="bg-card border border-border rounded-2xl p-5 mb-4 flex items-center gap-4">
@@ -230,6 +227,7 @@ export default function VendorAccountPage() {
           </button>
         </div>
       </form>
+      </div>
     </div>
   );
 }

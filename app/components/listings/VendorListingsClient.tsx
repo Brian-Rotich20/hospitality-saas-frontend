@@ -1,44 +1,52 @@
-// components/vendor/listings/VendorListingsClient.tsx
-// ✅ Client Component — search, filter, toggle status, delete
 'use client';
 
-import { useState, useMemo } from 'react';
-import Link from 'next/link';
-import { listingsService } from '../../lib/api/endpoints';
-import { resolveListingPrice } from '../../lib/types/listing';
-import type { Listing } from '../../lib/types/listing';
-import {
-  Search, Eye, Edit2, Trash2, ToggleLeft, ToggleRight, Package,
-} from 'lucide-react';
-import toast from 'react-hot-toast';
-import { publishErrorToast } from '../../lib/listings/publish';
+// The vendor's listings: banner with search and actions, live/draft/paused figures, status
+// tabs with counts, and one card per listing with view, edit, publish/pause and delete.
 
-const STATUS: Record<string, { badge: string; dot: string }> = {
-  active:  { badge: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
-  draft:   { badge: 'bg-gray-100   text-gray-600',    dot: 'bg-gray-400'    },
-  paused:  { badge: 'bg-amber-50   text-amber-700',   dot: 'bg-amber-400'   },
-  deleted: { badge: 'bg-red-50     text-red-700',     dot: 'bg-red-500'     },
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import toast from 'react-hot-toast';
+import { Download, Eye, FileText, LayoutList, MapPin, Package, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { listingsService } from '../../lib/api/endpoints';
+import type { Listing, ListingStatus } from '../../lib/types/listing';
+import { listingPrice } from '../../lib/listings/price';
+import { publishErrorToast } from '../../lib/listings/publish';
+import { Card, EmptyState } from '../ui/Surface';
+import { Button, ButtonLink, buttonClass } from '../ui/Button';
+import { ConfirmDialog } from '../ui/Dialog';
+import { HeroBanner, HeroLink, HeroSearch, Meta, PillTabs, StatCard, StatGrid, Thumb } from '../ui/Dashboard';
+
+type Filter = 'all' | 'active' | 'draft' | 'paused';
+
+const STATUS: Record<string, { label: string; chip: string }> = {
+  active: { label: 'Live',   chip: 'bg-primary-subtle text-primary border-[#B9DFC3]' },
+  draft:  { label: 'Draft',  chip: 'bg-surface-muted text-text-secondary border-border' },
+  paused: { label: 'Paused', chip: 'bg-warning-bg text-warning border-warning-border' },
 };
 
 export function VendorListingsClient({ initialListings }: { initialListings: Listing[] }) {
-  const [listings,     setListings]  = useState<Listing[]>(initialListings);
-  const [search,       setSearch]    = useState('');
-  const [statusFilter, setFilter]    = useState('all');
-  const [actionId,     setActionId]  = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [listings, setListings] = useState<Listing[]>(initialListings.filter((l) => l.status !== 'deleted'));
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [actionId, setActionId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Listing | null>(null);
 
-  const filtered = useMemo(() =>
-    listings.filter(l =>
-      (statusFilter === 'all' || l.status === statusFilter) &&
-      (!search || l.title.toLowerCase().includes(search.toLowerCase()))
-    ), [listings, search, statusFilter]);
+  const counts = useMemo(() => ({
+    all: listings.length,
+    active: listings.filter((l) => l.status === 'active').length,
+    draft: listings.filter((l) => l.status === 'draft').length,
+    paused: listings.filter((l) => l.status === 'paused').length,
+  }), [listings]);
 
-  const handleToggle = async (id: string, current: string) => {
-    const next = current === 'active' ? 'paused' : 'active';
+  const needle = search.trim().toLowerCase();
+  const filtered = listings.filter((l) => (filter === 'all' || l.status === filter) && (!needle || l.title.toLowerCase().includes(needle)));
+
+  const handleToggle = async (l: Listing) => {
+    const next: ListingStatus = l.status === 'active' ? 'paused' : 'active';
+    setActionId(l.id);
     try {
-      setActionId(id);
-      await listingsService.updateStatus(id, next as 'active' | 'paused');
-      setListings(prev => prev.map(l => l.id === id ? { ...l, status: next as any } : l));
+      await listingsService.updateStatus(l.id, next as 'active' | 'paused');
+      setListings((prev) => prev.map((x) => (x.id === l.id ? { ...x, status: next } : x)));
       toast.success(`Listing ${next === 'active' ? 'published' : 'paused'}`);
     } catch (err) {
       if (next === 'active') publishErrorToast(err);
@@ -49,160 +57,111 @@ export function VendorListingsClient({ initialListings }: { initialListings: Lis
   };
 
   const handleDelete = async (id: string) => {
+    setActionId(id);
     try {
-      setActionId(id);
       await listingsService.delete(id);
-      setListings(prev => prev.filter(l => l.id !== id));
+      setListings((prev) => prev.filter((l) => l.id !== id));
       toast.success('Listing deleted');
+      setDeleteTarget(null);
     } catch {
-      toast.error('Failed to delete listing');
+      toast.error('Could not delete the listing. Please try again.');
     } finally {
       setActionId(null);
-      setDeleteTarget(null);
     }
   };
 
   return (
-    <>
-      {/* Delete modal */}
+    <div className="space-y-6">
       {deleteTarget && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl">
-            <h3 className="text-base font-black text-gray-900 mb-1">Delete listing?</h3>
-            <p className="text-xs text-gray-500 mb-5">This cannot be undone.</p>
-            <div className="flex gap-2">
-              <button onClick={() => setDeleteTarget(null)}
-                className="flex-1 py-2.5 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 hover:border-gray-400 transition">
-                Cancel
-              </button>
-              <button onClick={() => handleDelete(deleteTarget)} disabled={actionId === deleteTarget}
-                className="flex-1 py-2.5 bg-red-500 text-white rounded-xl text-xs font-bold hover:bg-red-600 transition disabled:opacity-50">
-                {actionId === deleteTarget ? 'Deleting...' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog title="Delete listing?" confirmLabel="Delete" busyLabel="Deleting…" tone="danger"
+          busy={actionId === deleteTarget.id} onConfirm={() => void handleDelete(deleteTarget.id)} onClose={() => setDeleteTarget(null)}>
+          “{deleteTarget.title}” will be removed from LinkMart. This cannot be undone.
+        </ConfirmDialog>
       )}
 
-      {/* Filters */}
-      <div className="flex gap-2 mb-5 flex-wrap">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search listings..."
-            className="w-full pl-8 pr-3 py-2 text-xs border border-gray-200 rounded-xl bg-white outline-none
-              focus:border-ink transition placeholder-gray-400" />
+      <HeroBanner title="My listings" subtitle="Manage your venues and services, and what customers see.">
+        <HeroLink href="/vendor/listings/new" tone="brand"><Plus size={16} aria-hidden /> New listing</HeroLink>
+        {/* A plain download link: the browser fetches the CSV through the same-origin API. */}
+        <a href="/api/vendor/leads/export" download className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-[14px] font-semibold no-underline border border-white/50 text-white hover:bg-white/10 transition-colors">
+          <Download size={16} aria-hidden /> Export leads
+        </a>
+      </HeroBanner>
+
+      <StatGrid>
+        <StatCard label="Live" value={counts.active} icon={<LayoutList size={20} />} tone="green" />
+        <StatCard label="Drafts" value={counts.draft} icon={<FileText size={20} />} tone="ink" />
+        <StatCard label="Paused" value={counts.paused} icon={<Pause size={20} />} tone="orange" />
+      </StatGrid>
+
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex-1 min-w-0">
+          <PillTabs label="Filter by status" value={filter} onChange={setFilter}
+            tabs={[
+              { key: 'all', label: 'All', count: counts.all },
+              { key: 'active', label: 'Live', count: counts.active },
+              { key: 'draft', label: 'Drafts', count: counts.draft },
+              { key: 'paused', label: 'Paused', count: counts.paused },
+            ]} />
         </div>
-        <select value={statusFilter} onChange={e => setFilter(e.target.value)}
-          className="px-3 py-2 text-xs border border-gray-200 rounded-xl bg-white outline-none cursor-pointer text-gray-700">
-          <option value="all">All Status</option>
-          <option value="active">Active</option>
-          <option value="draft">Draft</option>
-          <option value="paused">Paused</option>
-        </select>
-        <div className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-500 font-semibold">
-          {filtered.length} of {listings.length}
+        <div className="lg:w-[280px] lg:pb-3">
+          <label htmlFor="listing-search" className="sr-only">Search listings</label>
+          <input id="listing-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search listings…"
+            className="w-full h-10 rounded-xl border border-border bg-card px-3.5 text-[14px] outline-none focus:border-primary" />
         </div>
       </div>
 
-      {/* Empty state */}
       {filtered.length === 0 ? (
-        <div className="bg-white border border-gray-100 rounded-2xl p-16 text-center">
-          <Package size={32} className="text-gray-200 mx-auto mb-3" />
-          <p className="text-sm font-bold text-gray-700 mb-1">
-            {listings.length === 0 ? 'No listings yet' : 'No results found'}
-          </p>
-          <p className="text-xs text-gray-400 mb-5">
-            {listings.length === 0
-              ? 'Create your first listing to start receiving bookings'
-              : 'Try a different search or filter'}
-          </p>
-          {listings.length === 0 && (
-            <Link href="/vendor/listings/new"
-              className="px-4 py-2 bg-ink text-white text-xs font-bold rounded-xl hover:bg-ink-hover transition no-underline inline-block">
-              Create First Listing
-            </Link>
-          )}
-        </div>
+        <Card>
+          <EmptyState icon={<Package size={20} />} title={listings.length === 0 ? 'No listings yet' : 'No results found'}
+            action={listings.length === 0 ? <ButtonLink href="/vendor/listings/new" variant="primary">Create your first listing</ButtonLink> : undefined}>
+            {listings.length === 0 ? 'Create your first listing to start receiving booking requests.' : 'Try a different search or filter.'}
+          </EmptyState>
+        </Card>
       ) : (
-        <div className="flex flex-col gap-2.5">
-          {filtered.map(listing => {
-            const cfg   = STATUS[listing.status] ?? STATUS.draft;
-            const img   = listing.photos?.[0] ?? listing.coverPhoto;
-            const price = resolveListingPrice(listing);
-
+        <ul className="space-y-4">
+          {filtered.map((l) => {
+            const st = STATUS[l.status] ?? STATUS.draft;
+            const price = listingPrice(l);
+            const place = [l.location?.area, l.location?.county].filter(Boolean).join(', ');
+            const busy = actionId === l.id;
             return (
-              <div key={listing.id}
-                className="bg-white border border-gray-100 rounded-2xl px-4 py-3.5 flex items-center gap-4">
-
-                {/* Thumbnail */}
-                <div className="w-14 h-14 rounded-xl bg-gray-100 overflow-hidden shrink-0">
-                  {img
-                    ? <img src={img} alt={listing.title} className="w-full h-full object-cover" />
-                    : <div className="w-full h-full flex items-center justify-center">
-                        <Package size={20} className="text-gray-300" />
-                      </div>
-                  }
-                </div>
-
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <span className="text-sm font-bold text-gray-900 truncate max-w-[220px]">
-                      {listing.title}
-                    </span>
-                    <span className={`flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${cfg.badge}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-                      {listing.status}
-                    </span>
-                  </div>
-                  <div className="flex gap-3 flex-wrap">
-                    {listing.location?.county && (
-                      <span className="text-[11px] text-gray-400">{listing.location.county}</span>
-                    )}
-                    {listing.category && (
-                      <span className="text-[11px] text-gray-400">{listing.category.name}</span>
-                    )}
-                   
+              <li key={l.id} className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-[0_1px_3px_rgba(3,2,7,0.04)] flex flex-col gap-4 md:flex-row md:items-center">
+                <div className="flex gap-4 min-w-0 flex-1">
+                  <Thumb src={l.photos?.[0] ?? l.coverPhoto} size={80} fallback={<Package size={22} aria-hidden />} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <Link href={`/vendor/listings/${l.id}`} className="text-[16px] font-semibold text-text-primary no-underline hover:text-primary truncate max-w-full">{l.title}</Link>
+                      <span className={`inline-flex items-center rounded-lg border px-2.5 py-0.5 text-[12px] font-semibold ${st.chip}`}>{st.label}</span>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-text-secondary">
+                      {place && <Meta icon={<MapPin size={14} />}>{place}</Meta>}
+                      {l.category?.name && <span>{l.category.name}</span>}
+                    </div>
+                    <p className="mt-1.5 text-[15px] font-bold text-text-primary tabular-nums">
+                      {price ? <>{price.from && 'From '}{price.amount}{price.unit && <span className="text-[13px] font-medium text-text-secondary"> {price.unit}</span>}</> : 'Price on request'}
+                    </p>
                   </div>
                 </div>
-
-                {/* Actions */}
-                <div className="flex gap-1.5 shrink-0">
-                  <Link href={`/store/${listing.id}`} title="View public page"
-                   className="w-8 h-8 rounded-xl border border-gray-200 flex items-center justify-center
-                      text-gray-400 hover:text-ink hover:border-ink transition
-                      no-underline cursor-pointer">
-                    <Eye size={13} />
+                <div className="flex flex-wrap gap-2 md:justify-end shrink-0">
+                  <Link href={`/store/${l.id}`} title="View public page" aria-label={`View public page for ${l.title}`} className={buttonClass('secondary', 'md', 'w-10 !px-0')}>
+                    <Eye size={16} aria-hidden />
                   </Link>
-                  <Link href={`/vendor/listings/${listing.id}/edit`} title="Edit"
-                    className="w-8 h-8 rounded-xl border border-gray-200 flex items-center justify-center
-                      text-gray-400 hover:text-ink hover:border-ink transition no-underline">
-                    <Edit2 size={13} />
+                  <Link href={`/vendor/listings/${l.id}/edit`} title="Edit" className={buttonClass('secondary', 'md')}>
+                    <Pencil size={15} aria-hidden /> Edit
                   </Link>
-                  <button
-                    onClick={() => handleToggle(listing.id, listing.status)}
-                    disabled={actionId === listing.id}
-                    title={listing.status === 'active' ? 'Pause' : 'Publish'}
-                    className={`w-8 h-8 rounded-xl border flex items-center justify-center transition disabled:opacity-40
-                      ${listing.status === 'active'
-                        ? 'border-amber-200 text-amber-500 hover:bg-amber-50'
-                        : 'border-emerald-200 text-emerald-500 hover:bg-emerald-50'}`}>
-                    {listing.status === 'active' ? <ToggleRight size={15} /> : <ToggleLeft size={15} />}
-                  </button>
-                  <button
-                    onClick={() => setDeleteTarget(listing.id)}
-                    disabled={actionId === listing.id}
-                    title="Delete"
-                    className="w-8 h-8 rounded-xl border border-red-100 bg-red-50 flex items-center justify-center
-                      text-red-400 hover:bg-red-100 transition disabled:opacity-40">
-                    <Trash2 size={13} />
-                  </button>
+                  <Button variant={l.status === 'active' ? 'secondary' : 'primary'} onClick={() => void handleToggle(l)} disabled={busy}
+                    title={l.status === 'active' ? 'Pause' : 'Publish'}>
+                    {l.status === 'active' ? <><Pause size={15} aria-hidden /> Pause</> : <><Play size={15} aria-hidden /> Publish</>}
+                  </Button>
+                  <Button variant="ghost" onClick={() => setDeleteTarget(l)} disabled={busy} title="Delete" aria-label={`Delete ${l.title}`} className="w-10 !px-0 !text-error hover:!bg-error-bg">
+                    <Trash2 size={16} aria-hidden />
+                  </Button>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </>
+    </div>
   );
 }
