@@ -65,7 +65,7 @@ export default function SavedListingsPage() {
   const verifyNeeded = error?.code === 'EMAIL_NOT_VERIFIED';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <HeroBanner title="Saved" subtitle="Venues and services you’ve saved to come back to.">
         <HeroSearch value={q} onChange={setQ} placeholder="Search your saved listings…" label="Search saved listings" />
       </HeroBanner>
@@ -98,12 +98,12 @@ export default function SavedListingsPage() {
           {shown.map((l) => {
             const place = [l.location?.area, l.location?.county].filter(Boolean).join(', ');
             return (
-              <li key={l.id} className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-[0_1px_3px_rgba(3,2,7,0.04)] flex flex-col">
+              <li key={l.id} className="bg-card border border-border rounded-xl p-4 shadow-[0_1px_3px_rgba(3,2,7,0.04)] flex flex-col">
                 <div className="flex gap-4">
-                  <Link href={`/store/${l.id}`} className="no-underline" tabIndex={-1} aria-hidden><Thumb src={l.coverPhoto} size={88} /></Link>
+                  <Link href={`/store/${l.id}`} className="no-underline" tabIndex={-1} aria-hidden><Thumb src={l.coverPhoto} size={64} /></Link>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start gap-2">
-                      <Link href={`/store/${l.id}`} className="flex-1 min-w-0 text-[16px] font-semibold text-text-primary no-underline hover:text-primary line-clamp-2">{l.title}</Link>
+                      <Link href={`/store/${l.id}`} className="flex-1 min-w-0 text-[15px] font-semibold text-text-primary no-underline hover:text-primary line-clamp-2">{l.title}</Link>
                       <button type="button" onClick={() => void remove(l)} disabled={removing === l.id}
                         aria-label={`Remove ${l.title} from saved`} title="Remove from saved"
                         className="shrink-0 -mt-1 -mr-1 w-9 h-9 rounded-full flex items-center justify-center text-error hover:bg-error-bg disabled:opacity-50 transition-colors">

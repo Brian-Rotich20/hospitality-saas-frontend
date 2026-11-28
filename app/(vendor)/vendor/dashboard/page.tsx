@@ -28,7 +28,7 @@ function BookingRow({ b, deadline }: { b: BookingSummary; deadline?: boolean }) 
   return (
     <li>
       <ItemRow href={`/vendor/bookings/${b.id}`}
-        thumb={<Thumb src={b.listing?.coverPhoto} size={64} fallback={<Calendar size={20} aria-hidden />} />}
+        thumb={<Thumb src={b.listing?.coverPhoto} size={52} fallback={<Calendar size={18} aria-hidden />} />}
         title={b.customer?.fullName || 'Customer'}
         subtitle={b.listing?.title}
         meta={<>
@@ -63,7 +63,7 @@ export default function VendorDashboardPage() {
   const fig = (ok: unknown, v: string | number) => (ok ? v : '–');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <HeroBanner title={greeting}
         subtitle={pending.loading && !pending.data ? date
           : requests.length ? `${date} · ${requests.length} request${requests.length === 1 ? '' : 's'} waiting for your reply.`

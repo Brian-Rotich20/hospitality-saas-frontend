@@ -13,7 +13,7 @@ export default function MessagesPage() {
   const index = useBookingIndex(!isAdmin);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <HeroBanner title="Messages"
         subtitle={<>Talk to the {user?.role === 'vendor' ? 'customers whose bookings you accepted' : 'vendors who accepted your bookings'}. LinkMart does not handle payment; agree on it directly.</>} />
       <div className="max-w-[820px]">

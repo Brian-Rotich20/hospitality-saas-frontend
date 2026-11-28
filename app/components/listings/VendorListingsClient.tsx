@@ -71,7 +71,7 @@ export function VendorListingsClient({ initialListings }: { initialListings: Lis
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {deleteTarget && (
         <ConfirmDialog title="Delete listing?" confirmLabel="Delete" busyLabel="Deleting…" tone="danger"
           busy={actionId === deleteTarget.id} onConfirm={() => void handleDelete(deleteTarget.id)} onClose={() => setDeleteTarget(null)}>
@@ -118,19 +118,19 @@ export function VendorListingsClient({ initialListings }: { initialListings: Lis
           </EmptyState>
         </Card>
       ) : (
-        <ul className="space-y-4">
+        <ul className="space-y-3">
           {filtered.map((l) => {
             const st = STATUS[l.status] ?? STATUS.draft;
             const price = listingPrice(l);
             const place = [l.location?.area, l.location?.county].filter(Boolean).join(', ');
             const busy = actionId === l.id;
             return (
-              <li key={l.id} className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-[0_1px_3px_rgba(3,2,7,0.04)] flex flex-col gap-4 md:flex-row md:items-center">
+              <li key={l.id} className="bg-card border border-border rounded-xl p-4 shadow-[0_1px_3px_rgba(3,2,7,0.04)] flex flex-col gap-4 md:flex-row md:items-center">
                 <div className="flex gap-4 min-w-0 flex-1">
-                  <Thumb src={l.photos?.[0] ?? l.coverPhoto} size={80} fallback={<Package size={22} aria-hidden />} />
+                  <Thumb src={l.photos?.[0] ?? l.coverPhoto} size={64} fallback={<Package size={22} aria-hidden />} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <Link href={`/vendor/listings/${l.id}`} className="text-[16px] font-semibold text-text-primary no-underline hover:text-primary truncate max-w-full">{l.title}</Link>
+                      <Link href={`/vendor/listings/${l.id}`} className="text-[15px] font-semibold text-text-primary no-underline hover:text-primary truncate max-w-full">{l.title}</Link>
                       <span className={`inline-flex items-center rounded-lg border px-2.5 py-0.5 text-[12px] font-semibold ${st.chip}`}>{st.label}</span>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-text-secondary">
