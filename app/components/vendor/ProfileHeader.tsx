@@ -5,7 +5,7 @@ import { HeroBanner, LinkTabs } from '../ui/Dashboard';
 
 export function ProfileHeader({ active }: { active: 'business' | 'account' }) {
   return (
-    <div className="space-y-5 mb-6">
+    <div className="space-y-4 mb-5">
       <HeroBanner title="My Profile"
         subtitle={active === 'business'
           ? 'How your business appears to customers on every listing.'

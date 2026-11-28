@@ -44,17 +44,17 @@ function BookingRow({ booking, onAccept, onDecline, busy }: {
   const urgent = canRespond && booking.respondBy && new Date(booking.respondBy).getTime() - Date.now() < 3 * 3600_000;
 
   return (
-    <li className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-[0_1px_3px_rgba(3,2,7,0.04)] flex flex-col gap-4 sm:flex-row sm:items-start">
-      <Thumb src={booking.listing?.coverPhoto} size={80} fallback={<Calendar size={22} aria-hidden />} />
+    <li className="bg-card border border-border rounded-xl p-4 shadow-[0_1px_3px_rgba(3,2,7,0.04)] flex flex-col gap-4 sm:flex-row sm:items-start">
+      <Thumb src={booking.listing?.coverPhoto} size={64} fallback={<Calendar size={22} aria-hidden />} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <h2 className="text-[17px] font-semibold text-text-primary truncate max-w-full">
+          <h2 className="text-[15px] font-semibold text-text-primary truncate max-w-full">
             <Link href={`/vendor/bookings/${booking.id}`} className="no-underline text-inherit hover:text-primary">{booking.customer?.fullName || 'Customer'}</Link>
           </h2>
           <BookingStatusBadge status={booking.status} size="md" />
         </div>
         <p className="mt-1 text-[14px] text-primary truncate">{booking.listing?.title ?? 'Listing'}</p>
-        <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-[14px] text-text-secondary">
+        <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-text-secondary">
           <Meta icon={<Calendar size={15} />}>{fmt(booking.startDate)}{booking.endDate !== booking.startDate ? ` – ${fmt(booking.endDate)}` : ''}</Meta>
           <Meta icon={<Users size={15} />}>{booking.guests.toLocaleString()} guest{booking.guests === 1 ? '' : 's'}</Meta>
           {deadline ? (
@@ -64,7 +64,7 @@ function BookingRow({ booking, onAccept, onDecline, busy }: {
           )}
         </div>
       </div>
-      <div className="flex flex-wrap sm:flex-col gap-2 sm:w-[160px] shrink-0">
+      <div className="flex flex-wrap sm:flex-col gap-2 sm:w-[150px] shrink-0">
         {canRespond && (
           <>
             <Button variant="primary" onClick={() => onAccept(booking.id)} disabled={busy} className="flex-1 sm:flex-none">
@@ -149,7 +149,7 @@ export default function VendorBookingsPage() {
   }, {} as Record<Tab, number>);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {declineTarget && (
         <ReasonDialog
           title="Decline this request"
@@ -185,7 +185,7 @@ export default function VendorBookingsPage() {
         </Card>
       ) : (
         <>
-          <ul className="space-y-4">
+          <ul className="space-y-3">
             {filtered.map(booking => (
               <BookingRow key={booking.id} booking={booking} onAccept={handleAccept}
                 onDecline={(id) => setDeclineTarget(id)} busy={actionId !== null} />

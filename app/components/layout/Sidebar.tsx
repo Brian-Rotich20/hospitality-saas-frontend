@@ -54,8 +54,9 @@ const NAV: Record<Role, { title: string; primary: NavItem[]; general: NavItem[] 
       { href: '/admin/categories',    label: 'Categories',    Icon: Tags },
     ],
     general: [
+      // No "Browse store" for admins: the LinkMart logo in the navbar goes there, and the
+      // eleven-item admin menu must fit a laptop screen without scrolling.
       { href: '/admin/settings', label: 'Settings', Icon: Settings },
-      { href: '/store',          label: 'Browse store', Icon: ShoppingBag },
     ],
   },
   customer: {
@@ -121,7 +122,7 @@ function useFigures(role: Role): Figure[] {
 
   const labels: [Figure, Figure] =
     role === 'vendor' ? [{ label: 'Live listings', value: null, href: '/vendor/listings' }, { label: 'Requests', value: null, href: '/vendor/bookings' }]
-    : role === 'admin' ? [{ label: 'Awaiting vendor', value: null, href: '/admin/bookings' }, { label: 'To review', value: null, href: '/admin/payments' }]
+    : role === 'admin' ? [{ label: 'Requests', value: null, href: '/admin/bookings' }, { label: 'To review', value: null, href: '/admin/payments' }]
     : [{ label: 'Bookings', value: null, href: '/customer/bookings' }, { label: 'Saved', value: null, href: '/customer/saved' }];
   return labels.map((f, i) => ({ ...f, value: values[i] ?? null }));
 }
@@ -144,16 +145,16 @@ function NavLink({ item, active, unread, onClick, rail }: { item: NavItem; activ
   return (
     <Link href={href} onClick={onClick} aria-current={active ? 'page' : undefined}
       aria-label={rail ? (unread > 0 ? `${label}, ${unread} unread` : label) : undefined} title={rail ? label : undefined}
-      className={`relative flex items-center gap-3 rounded-xl text-[14px] no-underline transition-colors
-        ${rail ? 'justify-center w-11 h-11 mx-auto' : 'px-3.5 h-11'}
+      className={`relative flex items-center gap-2.5 rounded-lg text-[13px] no-underline transition-colors
+        ${rail ? 'justify-center w-10 h-10 mx-auto' : 'px-3 h-9'}
         ${active
-          ? 'bg-primary text-white font-semibold shadow-[0_6px_16px_-4px_rgba(0,131,30,0.45)]'
+          ? 'bg-primary text-white font-semibold shadow-[0_4px_12px_-4px_rgba(0,131,30,0.45)]'
           : 'text-text-primary font-medium hover:bg-surface-muted'}`}>
-      <Icon size={19} className="shrink-0" aria-hidden />
+      <Icon size={17} className="shrink-0" aria-hidden />
       {!rail && <span className="flex-1 truncate">{label}</span>}
       {unread > 0 && (rail
         ? <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-error ring-2 ring-card" aria-hidden />
-        : <span className={`min-w-[22px] h-[22px] px-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center tabular-nums ${active ? 'bg-white text-primary' : 'bg-error text-white'}`}>
+        : <span className={`min-w-[20px] h-[20px] px-1.5 rounded-md text-[11px] font-bold flex items-center justify-center tabular-nums ${active ? 'bg-white text-primary' : 'bg-error text-white'}`}>
             <span className="sr-only">, </span>{unread > 9 ? '9+' : unread}<span className="sr-only"> unread</span>
           </span>)}
     </Link>
@@ -178,16 +179,17 @@ function VendorSubscriptionNote({ onClick, rail }: { onClick: () => void; rail: 
   if (rail) {
     return (
       <Link href="/vendor/subscription" onClick={onClick} aria-label={h.title} title={h.title}
-        className={`mx-auto w-11 h-11 rounded-xl border flex items-center justify-center no-underline ${tone}`}>
+        className={`mx-auto w-10 h-10 rounded-lg border flex items-center justify-center no-underline ${tone}`}>
         <CreditCard size={18} className={h.tone === 'bad' ? 'text-error' : 'text-warning'} aria-hidden />
       </Link>
     );
   }
   return (
     <Link href="/vendor/subscription" onClick={onClick}
-      className={`block rounded-xl border px-3.5 py-3 no-underline transition-colors hover:border-border-strong ${tone}`}>
-      <p className={`text-[12.5px] font-semibold leading-snug m-0 ${h.tone === 'bad' ? 'text-error' : h.tone === 'warn' ? 'text-warning' : 'text-text-primary'}`}>{h.title}</p>
-      {h.detail && <p className="text-[11.5px] text-text-muted leading-snug mt-0.5 mb-0">{h.detail}</p>}
+      title={h.detail ?? undefined}
+      className={`flex items-center gap-2 rounded-lg border px-3 py-2 no-underline transition-colors hover:border-border-strong ${tone}`}>
+      <CreditCard size={15} className={`shrink-0 ${h.tone === 'bad' ? 'text-error' : h.tone === 'warn' ? 'text-warning' : 'text-text-secondary'}`} aria-hidden />
+      <span className={`text-[12px] font-semibold leading-snug truncate ${h.tone === 'bad' ? 'text-error' : h.tone === 'warn' ? 'text-warning' : 'text-text-primary'}`}>{h.title}</span>
     </Link>
   );
 }
@@ -206,8 +208,8 @@ function SidebarCard({ role, rail, onNavigate, onClose, onToggle }: {
   const section = (label: string, items: NavItem[]) => (
     <div>
       {rail ? <div className="mx-3 my-2 border-t border-border" aria-hidden />
-        : <p className="px-3.5 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">{label}</p>}
-      <div className="space-y-1">
+        : <p className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-text-muted">{label}</p>}
+      <div className="space-y-0.5">
         {items.map((item) => (
           <NavLink key={item.href} item={item} active={isActive(item)} rail={rail}
             unread={item.messages ? unread : 0} onClick={onNavigate} />
@@ -217,43 +219,43 @@ function SidebarCard({ role, rail, onNavigate, onClose, onToggle }: {
   );
 
   return (
-    <div className="relative flex flex-col min-h-0 max-h-full bg-card border border-border rounded-2xl shadow-[0_8px_24px_-12px_rgba(3,2,7,0.12)]">
+    <div className="relative flex flex-col min-h-0 max-h-full bg-card border border-border rounded-xl shadow-[0_8px_24px_-12px_rgba(3,2,7,0.12)]">
       {onToggle && (
         <button type="button" onClick={onToggle} aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!rail}
-          className="absolute -right-3.5 top-7 z-10 w-7 h-7 rounded-full border border-border bg-card text-text-secondary shadow-sm flex items-center justify-center hover:text-primary hover:border-primary transition-colors">
-          {rail ? <ChevronRight size={15} aria-hidden /> : <ChevronLeft size={15} aria-hidden />}
+          className="absolute -right-3 top-5 z-10 w-6 h-6 rounded-full border border-border bg-card text-text-secondary shadow-sm flex items-center justify-center hover:text-primary hover:border-primary transition-colors">
+          {rail ? <ChevronRight size={14} aria-hidden /> : <ChevronLeft size={14} aria-hidden />}
         </button>
       )}
 
       {/* The person */}
-      <div className={`border-b border-border ${rail ? 'px-2 py-5' : 'p-5'}`}>
+      <div className={`border-b border-border ${rail ? 'px-2 py-4' : 'p-4'}`}>
         {rail ? (
           <Link href={ACCOUNT_HREF[role]} onClick={onNavigate} aria-label={`My profile: ${name}`} title={name} className="flex justify-center no-underline">
-            <Avatar size={44} name={name} url={profile?.avatarUrl} />
+            <Avatar size={40} name={name} url={profile?.avatarUrl} />
           </Link>
         ) : (
           <>
             <div className="flex items-center gap-3">
               <Link href={ACCOUNT_HREF[role]} onClick={onNavigate} className="flex items-center gap-3 min-w-0 flex-1 no-underline group">
-                <Avatar size={56} name={name} url={profile?.avatarUrl} />
+                <Avatar size={42} name={name} url={profile?.avatarUrl} />
                 <span className="min-w-0">
-                  <span className="block text-[16px] font-semibold text-text-primary truncate group-hover:text-primary">{name}</span>
-                  {user?.email && <span className="block text-[13px] text-text-secondary truncate">{user.email}</span>}
+                  <span className="block text-[14px] font-semibold text-text-primary truncate group-hover:text-primary">{name}</span>
+                  {user?.email && <span className="block text-[12px] text-text-secondary truncate">{user.email}</span>}
                 </span>
               </Link>
               {onClose && (
                 <button type="button" onClick={onClose} aria-label="Close menu"
-                  className="shrink-0 w-9 h-9 rounded-full border border-border flex items-center justify-center text-text-secondary hover:bg-surface-muted">
+                  className="shrink-0 w-8 h-8 rounded-full border border-border flex items-center justify-center text-text-secondary hover:bg-surface-muted">
                   <X size={16} aria-hidden />
                 </button>
               )}
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <div className="mt-3 grid grid-cols-2 gap-2">
               {figures.map((f) => (
                 <Link key={f.label} href={f.href} onClick={onNavigate}
-                  className="rounded-xl bg-page px-3 py-2.5 text-center no-underline hover:bg-primary-subtle transition-colors">
-                  <span className="block text-[20px] font-bold leading-tight text-primary tabular-nums">{f.value ?? '–'}</span>
-                  <span className="block text-[12px] text-text-secondary">{f.label}</span>
+                  className="rounded-lg bg-page px-2 py-1.5 text-center no-underline hover:bg-primary-subtle transition-colors">
+                  <span className="block text-[16px] font-bold leading-tight text-primary tabular-nums">{f.value ?? '–'}</span>
+                  <span className="block text-[11px] text-text-secondary truncate">{f.label}</span>
                 </Link>
               ))}
             </div>
@@ -261,19 +263,19 @@ function SidebarCard({ role, rail, onNavigate, onClose, onToggle }: {
         )}
       </div>
 
-      <nav className={`flex-auto min-h-0 overflow-y-auto overflow-x-hidden space-y-4 ${rail ? 'px-2 py-4' : 'p-4'}`} aria-label="Main">
+      <nav className={`flex-auto min-h-0 overflow-y-auto overflow-x-hidden space-y-3 [scrollbar-width:thin] ${rail ? 'px-2 py-3' : 'px-3 py-3'}`} aria-label="Main">
         {section(title, primary)}
         {section('Account', general)}
       </nav>
 
       {/* Dock: billing state and sign out stay pinned to the bottom. */}
-      <div className={`border-t border-border space-y-2 ${rail ? 'px-2 py-3' : 'p-4'}`}>
+      <div className={`border-t border-border space-y-1.5 ${rail ? 'px-2 py-2.5' : 'px-3 py-3'}`}>
         {role === 'vendor' && <VendorSubscriptionNote onClick={onNavigate} rail={rail} />}
         <button type="button" onClick={() => { onNavigate(); void logout(); }}
           aria-label={rail ? 'Log out' : undefined} title={rail ? 'Log out' : undefined}
-          className={`flex items-center gap-3 rounded-xl text-[14px] font-medium text-error hover:bg-error-bg transition-colors
-            ${rail ? 'justify-center w-11 h-11 mx-auto' : 'px-3.5 h-11 w-full'}`}>
-          <LogOut size={19} className="shrink-0" aria-hidden />
+          className={`flex items-center gap-2.5 rounded-lg text-[13px] font-medium text-error hover:bg-error-bg transition-colors
+            ${rail ? 'justify-center w-10 h-10 mx-auto' : 'px-3 h-9 w-full'}`}>
+          <LogOut size={17} className="shrink-0" aria-hidden />
           {!rail && 'Log out'}
         </button>
       </div>
@@ -333,7 +335,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: Pick<SidebarProps, 'co
   const role = useRole();
   return (
     <aside aria-label="Sidebar"
-      className={`hidden lg:flex flex-col shrink-0 sticky self-start top-[calc(var(--header-h,72px)+24px)] max-h-[calc(100vh-var(--header-h,72px)-48px)] transition-[width] duration-200 ${collapsed ? 'w-[76px]' : 'w-[280px]'}`}>
+      className={`hidden lg:flex flex-col shrink-0 sticky self-start top-[calc(var(--header-h,72px)+20px)] max-h-[calc(100vh-var(--header-h,72px)-40px)] transition-[width] duration-200 ${collapsed ? 'w-[68px]' : 'w-[236px]'}`}>
       <SidebarCard role={role} rail={collapsed} onNavigate={() => undefined} onToggle={onToggleCollapsed} />
     </aside>
   );

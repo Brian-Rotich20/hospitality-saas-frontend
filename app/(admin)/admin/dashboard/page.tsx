@@ -37,7 +37,7 @@ export default function AdminDashboardPage() {
   const healthy = h ? h.database && h.redis && h.alive && h.outbox.deadLettered === 0 : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <HeroBanner title="Platform overview"
         subtitle={healthy === null ? 'What needs attention across LinkMart today.'
           : healthy ? 'All systems are running. Here is what needs a person today.'
@@ -69,8 +69,8 @@ export default function AdminDashboardPage() {
         <SectionCard title="Subscription price" viewAll={{ href: '/admin/subscriptions', label: 'Manage' }}>
           {plans.loading && !plans.data ? <Skeleton className="h-8 w-40" /> : activePlan ? (
             <div className="rounded-xl bg-page px-4 py-4">
-              <p className="text-[26px] font-bold text-primary tabular-nums">{formatMoney(activePlan.amountMinor, activePlan.currency)}</p>
-              <p className="mt-0.5 text-[14px] text-text-secondary">per {activePlan.interval} · {activePlan.name}</p>
+              <p className="text-[22px] font-bold text-primary tabular-nums">{formatMoney(activePlan.amountMinor, activePlan.currency)}</p>
+              <p className="mt-0.5 text-[13px] text-text-secondary">per {activePlan.interval} · {activePlan.name}</p>
             </div>
           ) : <p className="text-[15px] text-text-secondary">Not set</p>}
         </SectionCard>
