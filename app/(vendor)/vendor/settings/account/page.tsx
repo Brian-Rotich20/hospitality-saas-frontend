@@ -4,6 +4,8 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { errorMessage } from '../../../../lib/api/client';
 import { useAuth } from '../../../../lib/auth/auth.context';
 import { customerService, uploadService } from '../../../../lib/api/endpoints';
+import { refreshProfile, setProfileImage } from '../../../../lib/hooks/useProfile';
+import { normalisePhone } from '../../../../lib/vendors/contact';
 import { LoadingSpinner } from '../../../../components/common/LoadingSpinner';
 import { Save, Loader2, Camera, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -90,11 +92,14 @@ export default function VendorAccountPage() {
       }
 
       await customerService.updateProfile({
-        fullName, phone,
+        fullName,
+        // An empty phone is "not set", not an invalid number; typed numbers are normalised.
+        ...(phone.trim() ? { phone: normalisePhone(phone) ?? phone.trim() } : {}),
         ...(uploadedAvatarUrl ? { avatarUrl: uploadedAvatarUrl } : {}),
       });
 
-      if (uploadedAvatarUrl) setAvatarUrl(uploadedAvatarUrl);
+      if (uploadedAvatarUrl) { setAvatarUrl(uploadedAvatarUrl); setProfileImage(uploadedAvatarUrl); }
+      else void refreshProfile();
       setInitial({ fullName, phone });
       setAvatarFile(null);
       if (avatarPreview) URL.revokeObjectURL(avatarPreview);
@@ -141,7 +146,7 @@ export default function VendorAccountPage() {
 
           <button type="button" onClick={() => fileInputRef.current?.click()} disabled={saving}
             aria-label="Change profile photo"
-            className={`absolute -bottom-0.5 -right-0.5 w-[22px] h-[22px] rounded-full bg-text-primary
+            className={`absolute -bottom-0.5 -right-0.5 w-[22px] h-[22px] rounded-full bg-primary
               border-2 border-card flex items-center justify-center ${saving ? 'cursor-wait' : 'cursor-pointer'}`}>
             {uploadingAvatar
               ? <Loader2 size={10} className="text-white animate-spin" />
@@ -155,6 +160,7 @@ export default function VendorAccountPage() {
         <div>
           <p className="text-[13px] font-bold text-text-primary m-0">{fullName || 'Your Name'}</p>
           <p className="text-xs text-text-muted mt-0.5 mb-0">{user?.email}</p>
+          <p className="text-[11px] text-text-secondary mt-1 mb-0">This photo is also your business logo.</p>
 
           {avatarFile && (
             <p className="text-[11px] text-text-secondary mt-1 mb-0">
@@ -212,7 +218,7 @@ export default function VendorAccountPage() {
           <button type="submit" disabled={saving || !isDirty}
             className={`w-full py-2.5 px-[22px] border-none rounded-lg text-white text-[13px] font-bold
               flex items-center justify-center gap-1.5
-              ${saving ? 'bg-text-muted cursor-wait' : 'bg-text-primary cursor-pointer'}`}>
+              ${saving ? 'bg-text-muted cursor-wait' : 'bg-primary hover:bg-primary-hover cursor-pointer'}`}>
             {saving ? (
               <>
                 <Loader2 size={13} className="animate-spin" />

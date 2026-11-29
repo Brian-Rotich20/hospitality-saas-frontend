@@ -11,6 +11,7 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { ImagePlus } from 'lucide-react';
 import { uploadService, vendorsService } from '../../../../lib/api/endpoints';
+import { setProfileImage } from '../../../../lib/hooks/useProfile';
 import type { ApiError } from '../../../../lib/api/client';
 import type { PayoutDetailsInput, Vendor } from '../../../../lib/types/vendor';
 import { CONTACT_LABEL, formatPhone, isValidEmail, normalisePhone } from '../../../../lib/vendors/contact';
@@ -96,6 +97,8 @@ export default function BusinessProfilePage() {
       // PUT returns the owner view without the computed fields: re-read for contactMissing.
       const fresh = await vendorsService.getProfile().catch(() => ({ data: res.data }));
       fill(fresh.data);
+      // The logo is also the profile photo: update every avatar on the page now.
+      if (logo) setProfileImage(logo);
       toast.success('Business profile saved');
     } catch (err) {
       const ae = err as ApiError;
@@ -140,7 +143,7 @@ export default function BusinessProfilePage() {
       )}
 
       <form className="space-y-5" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <Card title="Business">
+        <Card title="Business" description="Your logo is also your profile photo everywhere on LinkMart.">
           <div className="flex flex-col sm:flex-row gap-5 sm:items-start">
             <div className="flex items-center gap-4 sm:flex-col sm:items-center sm:w-28 shrink-0">
               <div className="w-20 h-20 rounded-full bg-surface-muted border border-border overflow-hidden flex items-center justify-center">
