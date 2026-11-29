@@ -31,7 +31,18 @@ function SearchForm({ className = '' }: { className?: string }) {
   useEffect(() => { setQ(new URLSearchParams(window.location.search).get('search') ?? ''); }, [pathname]);
   return (
     <form role="search" className={`relative ${className}`}
-      onSubmit={(e) => { e.preventDefault(); const v = q.trim(); router.push(v ? `/store?search=${encodeURIComponent(v)}` : '/store'); }}>
+      onSubmit={(e) => {
+        e.preventDefault();
+        // Results always open on the store page. Searching while browsing a category keeps
+        // the category, so "garden" inside Venues searches venues only.
+        const params = new URLSearchParams();
+        const category = pathname === '/store' ? new URLSearchParams(window.location.search).get('category') : null;
+        if (category) params.set('category', category);
+        const v = q.trim();
+        if (v) params.set('search', v);
+        const qs = params.toString();
+        router.push(qs ? `/store?${qs}` : '/store');
+      }}>
       <label htmlFor="site-search" className="sr-only">Search listings</label>
       <input id="site-search" type="search" value={q} onChange={(e) => setQ(e.target.value)}
         placeholder="Search venues, caterers, places…"
@@ -44,7 +55,7 @@ function SearchForm({ className = '' }: { className?: string }) {
   );
 }
 
-/** In the signed-in areas the menu button opens the role sidebar and the phone search row is dropped. */
+/** In the signed-in areas the menu button opens the role sidebar instead of the public menu. */
 export function NavBar({ onMenu }: { onMenu?: () => void } = {}) {
   const { user, isAuthenticated } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -116,9 +127,9 @@ export function NavBar({ onMenu }: { onMenu?: () => void } = {}) {
         </nav>
       </div>
 
-      {!onMenu && <div className="md:hidden px-4 pb-3">
+      <div className="md:hidden px-4 pb-3">
         <SearchForm />
-      </div>}
+      </div>
 
       {menuOpen && (
         <MobileDrawer navLinks={shortcuts} isAuthenticated={isAuthenticated} onClose={() => setMenuOpen(false)} />
