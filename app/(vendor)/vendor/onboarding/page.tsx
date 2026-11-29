@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { Check, ImagePlus } from 'lucide-react';
 import { subscriptionService, uploadService, vendorsService } from '../../../lib/api/endpoints';
+import { setProfileImage } from '../../../lib/hooks/useProfile';
 import type { ApiError } from '../../../lib/api/client';
 import type { Vendor } from '../../../lib/types/vendor';
 import { verifyEmailPath } from '../../../lib/auth/auth.context';
@@ -116,7 +117,13 @@ export default function VendorOnboardingPage() {
     setSaving(true);
     try {
       const uploaded = await uploadService.uploadImage(logoFile, 'vendor_logo');
-      await vendorsService.updateProfile({ logo: uploaded.data.url });
+      const { data } = await vendorsService.updateProfile({ logo: uploaded.data.url });
+      if (data) setVendor(data);
+      setLogoPreview(uploaded.data.url);
+      setLogoFile(null);
+      // The logo is also the account photo: show it in the navbar and sidebar straight away.
+      setProfileImage(uploaded.data.url);
+      toast.success('Logo saved');
       setStep(2);
     } catch (err) {
       toast.error((err as ApiError).message || 'Upload failed. Use a JPEG, PNG or WebP under 5 MB.');
@@ -164,7 +171,7 @@ export default function VendorOnboardingPage() {
               {step === 1 && (
                 <div>
                   <h1 id="step-title" className="text-[26px] font-semibold tracking-[-0.02em] text-text-primary">Add your logo</h1>
-                  <p className="mt-1.5 mb-6 text-[15px] text-text-secondary">Optional. A logo helps customers recognise you. You can change it later.</p>
+                  <p className="mt-1.5 mb-6 text-[15px] text-text-secondary">Optional. A logo helps customers recognise you, and it is also your profile photo. You can change it later.</p>
                   <div className="flex items-center gap-5">
                     <div className="w-24 h-24 rounded-full bg-surface-muted border border-border overflow-hidden flex items-center justify-center shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
