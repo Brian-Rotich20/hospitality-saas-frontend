@@ -38,7 +38,7 @@ export default async function StorePage({ searchParams }: Props) {
   // Categories get a longer cache window since they rarely change; listings
   // stay no-store (serverFetch's default) since they change often.
   const [categoriesRes, listingsRes] = await Promise.all([
-    serverFetch<any>('/categories', { next: { revalidate: 3600 } }),
+    serverFetch<any>('/categories', { next: { revalidate: 60 } }),
     serverFetch<any>(listingsPath),
   ]);
 

@@ -5,6 +5,8 @@ import { HeroBanner } from '../../../../components/ui/Dashboard';
 import { errorMessage } from '../../../../lib/api/client';
 import { useAuth }         from '../../../../lib/auth/auth.context';
 import { customerService, uploadService } from '../../../../lib/api/endpoints';
+import { refreshProfile, setProfileImage } from '../../../../lib/hooks/useProfile';
+import { normalisePhone } from '../../../../lib/vendors/contact';
 import { LoadingSpinner }  from '../../../../components/common/LoadingSpinner';
 import { User, Phone, Mail, Save, Loader2, Camera } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -47,6 +49,7 @@ export default function ProfilePage() {
     const newUrl = uploaded.url;
 
     await customerService.updateProfile({ avatarUrl: newUrl });
+    setProfileImage(newUrl);
     setAvatarUrl(newUrl);
     toast.success('Profile photo updated');
   } catch (err) {
@@ -61,7 +64,8 @@ export default function ProfilePage() {
     e.preventDefault();
     setSaving(true);
     try {
-      await customerService.updateProfile({ fullName, phone });
+      await customerService.updateProfile({ fullName, ...(phone.trim() ? { phone: normalisePhone(phone) ?? phone.trim() } : {}) });
+      void refreshProfile();
       toast.success('Profile updated!');
     } catch (err) {
       toast.error(errorMessage(err, 'Failed to update'));
