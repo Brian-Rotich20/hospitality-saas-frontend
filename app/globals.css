@@ -5,7 +5,7 @@
   --font-display: var(--font-poppins), system-ui, sans-serif;
   /* LinkMart design tokens, set by the owner (2026-11-27): green #00831E for the header
      and primary actions, orange #E08D35 for the main call to action, a cool #EBF2F7 page,
-     near-black #030207 text, Poppins. Auth screens use #030207 with green-yellow #C6F432.
+     near-black #030207 text, Poppins. Auth screens are light: a green brand panel and white form card.
      Orange is too light for white or orange text on white (2.6:1), so orange buttons carry
      dark text and orange-coloured text uses the darker --color-brand-text. */
 
@@ -604,66 +604,47 @@ input, textarea, select { caret-color: var(--color-brand); }
 /* First letter upper-case without changing the rest (category slugs become headings). */
 .capitalize-first::first-letter { text-transform: uppercase; }
 
-/* ── Auth screens (#030207 with green-yellow) ──────────────────────────────
-   The halftone panel: two dot fields, green-yellow from the top-left and orange from the
-   bottom-right, each faded out with a mask. */
-.auth-halftone { position: relative; background-color: var(--color-night); overflow: hidden; }
-.auth-halftone::before, .auth-halftone::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background-size: 9px 9px;
-}
-.auth-halftone::before {
-  background-image: radial-gradient(circle, #C6F432 1.1px, transparent 1.6px);
-  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 0% 0%, rgba(0,0,0,0.8), transparent 72%);
-          mask-image: radial-gradient(ellipse 75% 60% at 0% 0%, rgba(0,0,0,0.8), transparent 72%);
-}
-.auth-halftone::after {
-  background-image: radial-gradient(circle, #E08D35 1.1px, transparent 1.6px);
-  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 100% 100%, rgba(0,0,0,0.85), transparent 72%);
-          mask-image: radial-gradient(ellipse 70% 55% at 100% 100%, rgba(0,0,0,0.85), transparent 72%);
-}
-
-/* Retheme the light utility classes the auth forms use, inside .auth-dark only.
-   Unlayered rules win over Tailwind's utility layer. */
-.auth-dark .auth-card { background: transparent; box-shadow: none; padding: 0; border-radius: 0; }
-.auth-dark h1 { color: #fff; font-size: 32px; font-weight: 600; letter-spacing: -0.02em; text-align: center; margin-bottom: 8px; }
-.auth-dark h1 + p { text-align: center; font-size: 15px; margin-bottom: 28px; }
-.auth-dark .text-gray-900, .auth-dark .text-gray-800 { color: #fff; }
-.auth-dark .text-gray-700, .auth-dark .text-gray-600 { color: #E4E6EB; }
-.auth-dark .text-gray-500, .auth-dark .text-gray-400 { color: #A3A7B0; }
-.auth-dark .text-gray-300 { color: #7A7F89; }
-.auth-dark label { color: #fff; font-size: 14px; font-weight: 600; }
-.auth-dark input:not([type='checkbox']):not([type='radio']), .auth-dark textarea, .auth-dark select {
-  background-color: var(--color-night) !important; color: #fff !important;
-  border: 1px solid var(--color-night-border) !important; border-radius: 6px !important;
+/* ── Auth screens (LinkMart green, orange and #EBF2F7) ──────────────────────
+   Light screens: a green brand panel (desktop) and the form in a white card on the page
+   colour. The forms were written with small utility classes; these unlayered rules (which
+   win over Tailwind's utility layer) give them readable sizes and LinkMart's colours,
+   inside .auth-light only. */
+.auth-light .auth-card { background: transparent; box-shadow: none; padding: 0; border-radius: 0; }
+.auth-light h1 { color: var(--color-text-primary); font-size: 26px; font-weight: 600; letter-spacing: -0.02em; text-align: center; margin-bottom: 6px; }
+.auth-light h1 + p { text-align: center; font-size: 14px; margin-bottom: 24px; color: var(--color-text-secondary); }
+.auth-light .text-gray-900, .auth-light .text-gray-800 { color: var(--color-text-primary); }
+.auth-light .text-gray-700, .auth-light .text-gray-600 { color: var(--color-text-secondary); }
+.auth-light .text-gray-500, .auth-light .text-gray-400 { color: var(--color-text-muted); }
+.auth-light .text-gray-300 { color: var(--color-text-muted); }
+.auth-light label { color: var(--color-text-primary); font-size: 13px; font-weight: 600; }
+.auth-light input:not([type='checkbox']):not([type='radio']), .auth-light textarea, .auth-light select {
+  background-color: var(--color-card) !important; color: var(--color-text-primary) !important;
+  border: 1px solid var(--color-border-strong) !important; border-radius: 10px !important;
   font-size: 15px !important; padding-top: 11px !important; padding-bottom: 11px !important;
 }
-.auth-dark input::placeholder, .auth-dark textarea::placeholder { color: #6E727C !important; }
-.auth-dark input:focus, .auth-dark textarea:focus, .auth-dark select:focus {
-  border-color: var(--color-lime) !important; box-shadow: 0 0 0 3px rgba(198,244,50,0.18) !important; outline: none;
+.auth-light input::placeholder, .auth-light textarea::placeholder { color: var(--color-text-muted) !important; }
+.auth-light input:focus, .auth-light textarea:focus, .auth-light select:focus {
+  border-color: var(--color-primary) !important; box-shadow: 0 0 0 3px rgba(0,131,30,0.15) !important; outline: none;
 }
-.auth-dark input + svg, .auth-dark .relative > svg { color: #7A7F89; }
-.auth-dark .relative > svg { top: 50% !important; transform: translateY(-50%); }
-.auth-dark .relative > button { top: 50% !important; transform: translateY(-50%); color: #A3A7B0; }
-.auth-dark .bg-ink, .auth-dark button[type='submit'] {
-  background-color: var(--color-lime) !important; color: var(--color-night) !important;
-  font-size: 15px !important; font-weight: 600 !important; border-radius: 6px !important; padding-top: 12px !important; padding-bottom: 12px !important;
+.auth-light .relative > svg { top: 50% !important; transform: translateY(-50%); color: var(--color-text-muted); }
+.auth-light .relative > button { top: 50% !important; transform: translateY(-50%); color: var(--color-text-muted); }
+.auth-light .bg-ink, .auth-light button[type='submit'] {
+  background-color: var(--color-primary) !important; color: #fff !important;
+  font-size: 15px !important; font-weight: 600 !important; padding-top: 12px !important; padding-bottom: 12px !important; border-radius: 10px !important;
 }
-.auth-dark .bg-ink:hover, .auth-dark button[type='submit']:hover { background-color: var(--color-lime-hover) !important; }
-.auth-dark .bg-white, .auth-dark .bg-gray-50 { background-color: transparent; }
-.auth-dark button.bg-white, .auth-dark a.border, .auth-dark button.border {
-  border-color: var(--color-night-border) !important; color: #fff !important; font-size: 15px !important; font-weight: 600 !important;
-  border-radius: 6px !important; padding-top: 11px !important; padding-bottom: 11px !important;
+.auth-light .bg-ink:hover, .auth-light button[type='submit']:hover { background-color: var(--color-primary-hover) !important; }
+.auth-light button.bg-white, .auth-light a.border, .auth-light button.border {
+  background-color: var(--color-card) !important; border-color: var(--color-border-strong) !important; color: var(--color-text-primary) !important;
+  font-size: 14px !important; font-weight: 600 !important; padding-top: 10px !important; padding-bottom: 10px !important; border-radius: 10px !important;
 }
-.auth-dark button.bg-white:hover, .auth-dark a.border:hover, .auth-dark button.border:hover { background-color: var(--color-night-raised) !important; border-color: #4A4955 !important; }
-.auth-dark .border-gray-200, .auth-dark .border-gray-100 { border-color: var(--color-night-border); }
-.auth-dark .bg-gray-200, .auth-dark .bg-gray-100 { background-color: var(--color-night-border); }
-.auth-dark .text-ink, .auth-dark .text-accent-bg { color: var(--color-lime); }
-.auth-dark a:not(.border):not(.bg-ink) { text-decoration-color: rgba(198,244,50,0.5); }
-.auth-dark .text-red-500, .auth-dark .text-red-600 { color: #FF8F80; font-size: 13px; }
-.auth-dark .border-red-400 { border-color: #FF8F80 !important; }
-.auth-dark .bg-amber-50 { background-color: rgba(224,141,53,0.12); border-color: rgba(224,141,53,0.35); }
-.auth-dark .text-amber-800, .auth-dark .text-amber-600 { color: #F3C08A; }
-.auth-dark .bg-emerald-50 { background-color: rgba(198,244,50,0.12); }
-.auth-dark .text-emerald-600 { color: var(--color-lime); }
-.auth-dark .text-xs, .auth-dark .text-\[11px\], .auth-dark .text-\[10px\] { font-size: 14px; }
+.auth-light button.bg-white:hover, .auth-light a.border:hover, .auth-light button.border:hover { background-color: var(--color-surface-muted) !important; border-color: var(--color-primary) !important; }
+.auth-light .border-gray-200, .auth-light .border-gray-100 { border-color: var(--color-border); }
+.auth-light .bg-gray-200, .auth-light .bg-gray-100 { background-color: var(--color-border); }
+.auth-light .text-ink, .auth-light .text-accent-bg { color: var(--color-primary); }
+.auth-light .text-red-500, .auth-light .text-red-600 { color: var(--color-error); font-size: 13px; }
+.auth-light .border-red-400 { border-color: var(--color-error) !important; }
+.auth-light .bg-amber-50 { background-color: var(--color-accent-bg); border-color: #F2CFA6; }
+.auth-light .text-amber-800, .auth-light .text-amber-600 { color: var(--color-brand-text); }
+.auth-light .bg-emerald-50 { background-color: var(--color-primary-subtle); }
+.auth-light .text-emerald-600 { color: var(--color-primary); }
+.auth-light .text-xs, .auth-light .text-\[11px\], .auth-light .text-\[10px\] { font-size: 14px; }
