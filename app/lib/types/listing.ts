@@ -19,6 +19,8 @@ export interface Category {
   imageUrl?: string;
   parentId?: string;
   children?: Category[];
+  /** Public listings in this category and its subcategories (GET /categories, /categories/tree). */
+  listingCount?: number;
 }
 
 export interface ListingVendor {

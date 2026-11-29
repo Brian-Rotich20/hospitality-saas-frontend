@@ -24,12 +24,14 @@ const ICON_MAP: Record<string, React.ElementType> = {
 };
 
 function DesktopSidebar({ categories, activeSlug }: { categories: Category[]; activeSlug?: string }) {
-  const allItem: Category = { id: 'all', name: 'All Categories', slug: 'all', icon: 'LayoutGrid' };
+  const total = categories.reduce((n, c) => n + (c.listingCount ?? 0), 0);
+  const counted = categories.some((c) => typeof c.listingCount === 'number');
+  const allItem: Category = { id: 'all', name: 'All Categories', slug: 'all', icon: 'LayoutGrid', ...(counted ? { listingCount: total } : {}) };
   const items = [allItem, ...categories];
 
   return (
     <nav className="py-2">
-      {items.map(({ id, name, slug, icon, imageUrl }) => {
+      {items.map(({ id, name, slug, icon, imageUrl, listingCount }) => {
         const Icon   = (icon && ICON_MAP[icon]) ? ICON_MAP[icon] : (ICON_MAP[slug] ?? Sparkles);
         const href   = slug === 'all' ? '/store' : `/store?category=${slug}`;
         const active = slug === 'all' ? !activeSlug : activeSlug === slug;
@@ -46,7 +48,15 @@ function DesktopSidebar({ categories, activeSlug }: { categories: Category[]; ac
             <span className={`flex-1 text-xs font-semibold leading-tight min-w-0 ${active ? 'text-primary' : 'text-text-secondary'}`}>
               {name}
             </span>
-            <ChevronRight size={13} className={active ? 'text-primary shrink-0' : 'text-text-muted shrink-0'} />
+            {typeof listingCount === 'number' ? (
+              <span className={`shrink-0 min-w-[24px] h-5 px-1.5 rounded-full text-[11px] font-semibold flex items-center justify-center tabular-nums
+                ${active ? 'bg-primary text-white' : 'bg-surface-muted text-text-secondary'}`}
+                aria-label={`${listingCount} listing${listingCount === 1 ? '' : 's'}`}>
+                {listingCount}
+              </span>
+            ) : (
+              <ChevronRight size={13} className={active ? 'text-primary shrink-0' : 'text-text-muted shrink-0'} />
+            )}
           </Link>
         );
       })}
@@ -61,7 +71,7 @@ function MobileCategoryGrid({ categories }: { categories: Category[] }) {
     <section className="px-3 pt-3 pb-2">
       <h2 className="section-label mb-2">Categories</h2>
       <div className="grid grid-cols-4 gap-2">
-        {categories.map(({ id, name, slug, icon, imageUrl }) => {
+        {categories.map(({ id, name, slug, icon, imageUrl, listingCount }) => {
           const Icon = (icon && ICON_MAP[icon]) ? ICON_MAP[icon] : (ICON_MAP[slug] ?? Sparkles);
           return (
             <Link key={id} href={`/store?category=${slug}`} className="flex flex-col items-center gap-1 no-underline group">
@@ -79,6 +89,11 @@ function MobileCategoryGrid({ categories }: { categories: Category[] }) {
                 text-text-secondary group-hover:text-brand-text transition-colors">
                 {name}
               </span>
+              {typeof listingCount === 'number' && (
+                <span className="text-[10px] text-text-muted tabular-nums -mt-0.5">
+                  {listingCount} listing{listingCount === 1 ? '' : 's'}
+                </span>
+              )}
             </Link>
           );
         })}
@@ -98,6 +113,10 @@ export function StoreLayout({
   const showMobileGrid = !activeSlug && !searchQuery;
   const headerH = 'var(--header-h, 116px)';
   const isEmpty = listings.length === 0;
+  const categoryName = activeSlug ? (categories.find((c) => c.slug === activeSlug)?.name ?? activeSlug.replace(/-/g, ' ')) : null;
+  const heading = searchQuery
+    ? `Results for “${searchQuery}”${categoryName ? ` in ${categoryName}` : ''}`
+    : categoryName ?? 'Venues and event services';
 
   return (
     <div className="min-h-screen bg-page">
@@ -119,8 +138,13 @@ export function StoreLayout({
           {/* Page heading: says what is being shown, with a way back to everything. */}
           <div className="px-4 lg:px-6 pt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="text-[22px] leading-tight font-bold tracking-[-0.01em] text-text-primary capitalize-first">
-              {searchQuery ? `Results for “${searchQuery}”` : activeSlug ? activeSlug.replace(/-/g, ' ') : 'Venues and event services'}
+              {heading}
             </h1>
+            {(activeSlug || searchQuery) && (
+              <span className="text-[13px] text-text-secondary tabular-nums" role="status">
+                {listings.length >= 20 ? '20+' : listings.length} listing{listings.length === 1 ? '' : 's'}
+              </span>
+            )}
             {(activeSlug || searchQuery) && (
               <Link href="/store" className="text-[13px] font-semibold text-text-secondary hover:text-text-primary underline underline-offset-2">
                 Show everything
@@ -141,7 +165,7 @@ export function StoreLayout({
                 </div>
                 <p className="text-sm font-bold mb-1 text-text-secondary">No services found</p>
                 <p className="text-xs mb-4 text-text-muted">
-                  {activeSlug || searchQuery ? 'Try a different category' : 'No services available yet'}
+                  {searchQuery ? 'Try fewer or different words, or a place name such as Karen.' : activeSlug ? 'Try a different category' : 'No services available yet'}
                 </p>
                 {(activeSlug || searchQuery) && (
                   <Link href="/store" className="btn btn-primary btn-sm no-underline">Clear Filters</Link>
