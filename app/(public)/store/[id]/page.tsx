@@ -16,6 +16,8 @@ import { Description } from '../../../components/listings/detail/Description';
 import { serverFetch } from '../../../lib/api/server';
 import { listingPrice } from '../../../lib/listings/price';
 import type { Listing } from '../../../lib/types/listing';
+import { Suspense } from 'react';
+import { ReviewsSkeleton } from '../../../components/listings/detail/DetailSkeleton';
 
 export const dynamic = 'force-dynamic';
 
@@ -112,8 +114,10 @@ export default async function ListingDetailPage({ params }: Props) {
               </dl>
             </section>
 
-            <ReviewSection listingId={listing.id} />
-          </div>
+            <Suspense fallback={<ReviewsSkeleton summary={reviewCount > 0} items={Math.min(reviewCount, 2)} />}>
+              <ReviewSection listingId={listing.id} />
+            </Suspense>
+                </div>
 
           <aside className="hidden lg:block lg:sticky lg:top-[96px] space-y-4" aria-label="Book or contact">
             <BookingPanel listingId={listing.id} price={price} />

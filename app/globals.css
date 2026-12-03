@@ -648,3 +648,10 @@ input, textarea, select { caret-color: var(--color-brand); }
 .auth-light .bg-emerald-50 { background-color: var(--color-primary-subtle); }
 .auth-light .text-emerald-600 { color: var(--color-primary); }
 .auth-light .text-xs, .auth-light .text-\[11px\], .auth-light .text-\[10px\] { font-size: 14px; }
+/* Skeletons and pulses stand still for people who ask for reduced motion. */
+
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; background: var(--color-border); }
+  .animate-pulse { animation: none; }
+}
