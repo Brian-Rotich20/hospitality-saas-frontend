@@ -4,6 +4,8 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { authClient } from './authClient';
+import { getSafeRedirect } from './redirect';
+
 
 type UserRole = 'customer' | 'vendor' | 'admin';
 
@@ -17,19 +19,19 @@ interface RegisterData {
 }
 
 interface RegisterOptions {
-  // When true, skip the default toast + redirect. Used by flows that chain
-  // register() with further steps and want exactly one toast/redirect.
   silent?: boolean;
-  // When true, the user becomes a vendor right after verifying their email
-  // (the backend refuses vendor onboarding before verification).
   asVendor?: boolean;
+  redirectTo?: string | null;
 }
 
 /** Where to verify the emailed code; `intent=vendor` continues into vendor onboarding. */
 export function verifyEmailPath(opts: { asVendor?: boolean; redirectTo?: string | null } = {}) {
+  const safe = getSafeRedirect(opts.redirectTo);
+  // Already pointing at the verify screen (it bounced the user to sign in): go straight back
+  // instead of nesting it inside another ?redirect=.
+  if (safe?.startsWith('/auth/verify-email')) return safe;
   const q = new URLSearchParams();
   if (opts.asVendor) q.set('intent', 'vendor');
-  const safe = getSafeRedirect(opts.redirectTo);
   if (safe) q.set('redirect', safe);
   const s = q.toString();
   return `/auth/verify-email${s ? `?${s}` : ''}`;
@@ -51,9 +53,6 @@ const ROLE_REDIRECT: Record<UserRole, string> = {
   customer: '/store',
 };
 
-export function getSafeRedirect(redirectTo: string | null | undefined) {
-  return redirectTo?.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : null;
-}
 
 /** Fields of the Better Auth session user that LinkMart uses (role/vendorId are additional fields). */
 interface SessionUser { id: string; email: string; name?: string | null; role?: string | null; vendorId?: string | null; emailVerified?: boolean | null }
@@ -86,7 +85,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { fetchSession().finally(() => setLoading(false)); }, [fetchSession]);
 
-  const login = useCallback(async (email: string, password: string, redirectTo?: string | null) => {
+
+  const login = useCallback(async (email: string, password: string, redirectTo?: string | null, options?: { asVendor?: boolean }) => {
     setLoading(true);
     try {
       const { data, error } = await authClient.signIn.email({ email, password });
@@ -95,15 +95,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const mapped = mapSessionUser(data.user);
       setUser(mapped);
       if (!mapped.emailVerified) {
-        // Booking, saving, reviews and vendor onboarding all require a verified email.
         toast('Please verify your email to continue');
-        router.push(verifyEmailPath({ redirectTo }));
+        router.push(verifyEmailPath({ asVendor: options?.asVendor, redirectTo }));
         return;
       }
       toast.success('Signed in successfully');
+      if (options?.asVendor && mapped.role === 'customer') {
+        // The verify screen is where vendor accounts are created; verified users pass straight through.
+        router.push(verifyEmailPath({ asVendor: true, redirectTo }));
+        return;
+      }
       router.push(getSafeRedirect(redirectTo) ?? ROLE_REDIRECT[mapped.role] ?? '/store');
     } finally { setLoading(false); }
   }, [router]);
+
 
   const register = useCallback(async (regData: RegisterData, options?: RegisterOptions) => {
     setLoading(true);
@@ -150,3 +155,5 @@ export function useAuth() {
   if (!context) throw new Error('useAuth must be used within AuthProvider');
   return context;
 }
+
+export { getSafeRedirect };
