@@ -16,6 +16,7 @@ import Divider       from '../ui/Divider';
 import Spinner       from '../ui/Spinner';
 import { useAuth } from '../../lib/auth/auth.context';
 import { authClient } from '../../lib/auth/authClient';
+import { authHref } from '../../lib/auth/redirect';
 
 const schema = z.object({
   fullName: z.string().min(2, 'At least 2 characters'),
@@ -37,7 +38,7 @@ const inp = (err: boolean) =>
    placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-accent-bg
    focus:border-transparent transition ${err ? 'border-red-400' : 'border-gray-200'}`;
 
-export function RegisterForm() {
+export function RegisterForm({ redirectTo = null }: { redirectTo?: string | null }) {
   const { register: registerUser } = useAuth();
   const [loading,     setLoading]     = useState(false);
   const [showPass,    setShowPass]    = useState(false);
@@ -55,7 +56,7 @@ export function RegisterForm() {
         email:    data.email,
         password: data.password,
         phone:    data.phone,
-      });
+      }, { redirectTo });
       // registerUser() already toasts + redirects to verify-email
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Something went wrong.');
@@ -74,7 +75,7 @@ export function RegisterForm() {
 
           <button
             type="button"
-            onClick={() => authClient.signIn.social({ provider: 'google', callbackURL: '/store' })}
+            onClick={() => authClient.signIn.social({ provider: 'google', callbackURL: redirectTo ?? '/store' })}
             className="w-full flex items-center justify-center gap-2 py-2 rounded-lg border
               border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700
               transition active:scale-[0.98] mb-4"
@@ -133,12 +134,12 @@ export function RegisterForm() {
 
           <p className="text-center text-[11px] text-gray-400 mt-4">
             Already have an account?{' '}
-            <Link href="/auth/login"
+            <Link href={authHref('/auth/login', { redirect: redirectTo })}
               className="text-ink font-bold hover:underline">Sign in</Link>
           </p>
           <p className="text-center text-[11px] text-gray-400 mt-1">
             Want to sell?{' '}
-            <Link href="/auth/register-vendor"
+            <Link href={authHref('/auth/register-vendor', { redirect: redirectTo })}
               className="text-accent-bg font-bold hover:underline">Become a vendor →</Link>
           </p>
         </div>

@@ -16,6 +16,7 @@ import Divider       from '../ui/Divider';
 import Spinner       from '../ui/Spinner';
 import { useAuth } from '../../lib/auth/auth.context';
 import { authClient } from '../../lib/auth/authClient';
+import { authHref } from '../../lib/auth/redirect';
 
 const schema = z.object({
   fullName: z.string().min(2, 'At least 2 characters'),
@@ -37,7 +38,7 @@ const inp = (err: boolean) =>
    placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-accent-bg
    focus:border-transparent transition ${err ? 'border-red-400' : 'border-gray-200'}`;
 
-export function RegisterVendorForm() {
+export function RegisterVendorForm({ redirectTo = null }: { redirectTo?: string | null }) {
   const { register: registerUser } = useAuth();
   const [loading,     setLoading]     = useState(false);
   const [showPass,    setShowPass]    = useState(false);
@@ -57,7 +58,7 @@ export function RegisterVendorForm() {
         email:    data.email,
         password: data.password,
         phone:    data.phone,
-      }, { asVendor: true });
+      }, { asVendor: true, redirectTo });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
@@ -87,7 +88,7 @@ export function RegisterVendorForm() {
           )}
 
           <button type="button" disabled={loading}
-            onClick={() => authClient.signIn.social({ provider: 'google', callbackURL: '/vendor/onboarding?intent=vendor' })}
+            onClick={() => authClient.signIn.social({ provider: 'google', callbackURL: redirectTo ?? '/vendor/onboarding?intent=vendor' })}
             className="w-full flex items-center justify-center gap-2 py-2 rounded-lg border
               border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700
               transition active:scale-[0.98] mb-4 disabled:opacity-50 disabled:cursor-not-allowed">

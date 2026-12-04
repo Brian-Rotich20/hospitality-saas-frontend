@@ -12,6 +12,7 @@ import Spinner from '../ui/Spinner';
 import { useAuth, getSafeRedirect } from '../../lib/auth/auth.context';
 import { otpService, vendorsService } from '../../lib/api/endpoints';
 import type { ApiError } from '../../lib/api/client';
+import { readRedirect } from '../../lib/auth/redirect'
 
 const ROLE_HOME = { customer: '/store', vendor: '/vendor/dashboard', admin: '/admin/dashboard' } as const;
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -24,7 +25,8 @@ export default function VerifyOtpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const asVendor = searchParams.get('intent') === 'vendor';
-  const redirectTo = getSafeRedirect(searchParams.get('redirect'));
+  // const redirectTo = getSafeRedirect(searchParams.get('redirect'));
+  const redirectTo = readRedirect(searchParams.get('redirect'), searchParams.get('callbackURL'));
 
   const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);

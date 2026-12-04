@@ -12,11 +12,12 @@ import Field from '../ui/Field';
 import Spinner from '../ui/Spinner';
 import { passwordService } from '../../lib/api/endpoints';
 import type { ApiError } from '../../lib/api/client';
+import {authHref} from '../../lib/auth/redirect';
 
 const schema = z.object({ email: z.string().min(1, 'Email is required').email('Invalid email address') });
 type FormData = z.infer<typeof schema>;
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ redirectTo = null }: { redirectTo?: string | null }) {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({ resolver: zodResolver(schema) });
@@ -48,7 +49,7 @@ export function ForgotPasswordForm() {
                 If an account exists for that address, we&apos;ve sent a link to reset your password.
                 The link works once and expires in 60 minutes.
               </p>
-              <Link href="/auth/login" className="text-xs font-semibold text-ink hover:underline">Back to sign in</Link>
+              <Link href={authHref('/auth/login', { redirect: redirectTo })} className="text-xs font-semibold text-ink hover:underline">Back to sign in</Link>
             </div>
           ) : (
             <>
@@ -67,7 +68,7 @@ export function ForgotPasswordForm() {
                 </button>
               </form>
               <p className="text-[11px] text-gray-500 mt-4">
-                Remembered it? <Link href="/auth/login" className="font-semibold text-ink hover:underline">Sign in</Link>
+                Remembered it? <Link href={authHref('/auth/login', { redirect: redirectTo })} className="font-semibold text-ink hover:underline">Sign in</Link>
               </p>
             </>
           )}

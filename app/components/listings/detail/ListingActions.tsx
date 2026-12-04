@@ -10,6 +10,7 @@ import { Heart, Share2 } from 'lucide-react';
 import { useAuth } from '../../../lib/auth/auth.context';
 import { customerService } from '../../../lib/api/endpoints';
 import type { ApiError } from '../../../lib/api/client';
+import { authHref } from '../../../lib/auth/redirect';
 
 export function ListingActions({ listingId, title }: { listingId: string; title: string }) {
   const { isAuthenticated, user } = useAuth();
@@ -29,7 +30,7 @@ export function ListingActions({ listingId, title }: { listingId: string; title:
 
   const toggleSave = async () => {
     if (busy) return;
-    if (!isAuthenticated) { router.push(`/auth/login?redirect=${encodeURIComponent(pathname)}`); return; }
+    if (!isAuthenticated) { router.push(authHref('/auth/login', { redirect: window.location.pathname + window.location.search })); return; }
     setBusy(true);
     try {
       const res = await customerService.toggleSaved(listingId);

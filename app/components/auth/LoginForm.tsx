@@ -13,6 +13,9 @@ import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'next/navigation';
 import GoogleIcon from '../ui/GoogleIcon';
+import { authHref, readRedirect } from '../../lib/auth/redirect';
+
+
 
 const loginSchema = z.object({
   email:    z.string().min(1, 'Email is required').email('Invalid email address'),
@@ -24,7 +27,8 @@ export function LoginForm() {
   const [showPass, setShowPass] = useState(false);
   const searchParams = useSearchParams();
 
-  const redirectTo = searchParams.get('redirect');
+  const redirectTo = readRedirect(searchParams.get('redirect'), searchParams.get('callbackURL'));
+
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -39,7 +43,7 @@ export function LoginForm() {
   };
 
   const handleGoogleLogin = () => {
-    authClient.signIn.social({ provider: 'google', callbackURL: '/store' });
+    authClient.signIn.social({ provider: 'google', callbackURL: redirectTo ?? '/store'});
   };
 
   return (
@@ -70,7 +74,7 @@ export function LoginForm() {
             <div>
               <div className="flex justify-between items-center mb-1">
                 <label className="block text-xs font-semibold text-gray-600">Password</label>
-                <Link href="/auth/forgot-password" className="text-[10px] text-accent-bg font-semibold hover:underline">
+                <Link href={authHref('/auth/forgot-password', { redirect: redirectTo })} className="text-[10px] text-accent-bg font-semibold hover:underline">
                   Forgot?
                 </Link>
               </div>
@@ -120,7 +124,7 @@ export function LoginForm() {
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <Link href="/auth/register"
+            <Link href={authHref('/auth/register', { redirect: redirectTo })} 
               className="py-1.5 text-center text-[11px] font-semibold border border-gray-200 rounded-lg text-gray-600 hover:border-accent-bg hover:text-ink transition">
               Customer
             </Link>

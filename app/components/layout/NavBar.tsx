@@ -3,12 +3,13 @@
 // Public header: green bar with the logo, search, round icon shortcuts, the account menu and
 // one orange call to action whose destination depends on who is signed in.
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Heart, CalendarCheck, Menu, X, MessageSquare, Search } from 'lucide-react';
 import { useAuth } from '../../lib/auth/auth.context';
+import { authHref } from '../../lib/auth/redirect';
 import { useUnreadCount } from '../../lib/messaging/unread';
 import { UserMenu } from './UserMenu';
 import { MobileDrawer } from './MobileDrawer';
@@ -22,6 +23,8 @@ const CUSTOMER_NAV: Shortcut[] = [
 const VENDOR_NAV: Shortcut[] = [
   { href: '/vendor/bookings',  Icon: CalendarCheck,   label: 'Bookings' },
 ];
+
+const SIGN_IN = 'h-11 px-3 flex items-center text-[15px] font-semibold text-white no-underline hover:underline underline-offset-4';
 
 function SearchForm({ className = '' }: { className?: string }) {
   const router = useRouter();
@@ -55,6 +58,20 @@ function SearchForm({ className = '' }: { className?: string }) {
   );
 }
 
+/**
+ * Sign-in link that returns the visitor to the exact page they were on, including
+ * ?category= and ?search=. It is the only piece of the header that reads the query string,
+ * so it sits in its own Suspense boundary and static pages are not forced into client rendering.
+ */
+function SignInLink({ pathname }: { pathname: string }) {
+  const search = useSearchParams().toString();
+  return (
+    <Link href={authHref('/auth/login', { redirect: pathname + (search ? `?${search}` : '') })} className={SIGN_IN}>
+      Sign in
+    </Link>
+  );
+}
+
 /** In the signed-in areas the menu button opens the role sidebar instead of the public menu. */
 export function NavBar({ onMenu }: { onMenu?: () => void } = {}) {
   const { user, isAuthenticated } = useAuth();
@@ -81,7 +98,6 @@ export function NavBar({ onMenu }: { onMenu?: () => void } = {}) {
   const cta = role === 'vendor' ? { href: '/vendor/listings/new', label: 'Add listing' }
     : role === 'customer' ? { href: '/vendor/onboarding?intent=vendor', label: 'List your business' }
     : role ? null : { href: '/auth/register-vendor', label: 'List your business' };
-  const loginHref = pathname.startsWith('/auth') ? '/auth/login' : `/auth/login?redirect=${encodeURIComponent(pathname)}`;
   const isActive = (href: string) => pathname.startsWith(href);
 
   const circle = 'relative w-11 h-11 rounded-full bg-white text-primary flex items-center justify-center no-underline transition-transform hover:scale-105';
@@ -121,8 +137,12 @@ export function NavBar({ onMenu }: { onMenu?: () => void } = {}) {
               {unread > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-on-brand text-[10px] font-bold flex items-center justify-center ring-2 ring-primary">{unread > 9 ? '9+' : unread}</span>}
             </Link>
           )}
-          {isAuthenticated ? <UserMenu /> : (
-            <Link href={loginHref} className="h-11 px-3 flex items-center text-[15px] font-semibold text-white no-underline hover:underline underline-offset-4">Sign in</Link>
+          {isAuthenticated ? <UserMenu /> : pathname.startsWith('/auth') ? (
+            <Link href="/auth/login" className={SIGN_IN}>Sign in</Link>
+          ) : (
+            <Suspense fallback={<Link href={authHref('/auth/login', { redirect: pathname })} className={SIGN_IN}>Sign in</Link>}>
+              <SignInLink pathname={pathname} />
+            </Suspense>
           )}
         </nav>
       </div>

@@ -86,28 +86,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { fetchSession().finally(() => setLoading(false)); }, [fetchSession]);
 
 
-  const login = useCallback(async (email: string, password: string, redirectTo?: string | null, options?: { asVendor?: boolean }) => {
-    setLoading(true);
-    try {
-      const { data, error } = await authClient.signIn.email({ email, password });
-      if (error) throw new Error(error.message || 'Invalid credentials');
-      if (!data?.user) throw new Error('Login failed');
-      const mapped = mapSessionUser(data.user);
-      setUser(mapped);
-      if (!mapped.emailVerified) {
-        toast('Please verify your email to continue');
-        router.push(verifyEmailPath({ asVendor: options?.asVendor, redirectTo }));
-        return;
-      }
-      toast.success('Signed in successfully');
-      if (options?.asVendor && mapped.role === 'customer') {
-        // The verify screen is where vendor accounts are created; verified users pass straight through.
-        router.push(verifyEmailPath({ asVendor: true, redirectTo }));
-        return;
-      }
-      router.push(getSafeRedirect(redirectTo) ?? ROLE_REDIRECT[mapped.role] ?? '/store');
-    } finally { setLoading(false); }
-  }, [router]);
+const login = useCallback(async (email: string, password: string, redirectTo?: string | null, options?: { asVendor?: boolean }) => {
+  setLoading(true);
+  try {
+    const { data, error } = await authClient.signIn.email({ email, password });
+    if (error) throw new Error(error.message || 'Invalid credentials');
+    if (!data?.user) throw new Error('Login failed');
+    const mapped = mapSessionUser(data.user);
+    setUser(mapped);
+    if (!mapped.emailVerified) {
+      toast('Please verify your email to continue');
+      router.push(verifyEmailPath({ asVendor: options?.asVendor, redirectTo }));
+      return;
+    }
+    toast.success('Signed in successfully');
+    if (options?.asVendor && mapped.role === 'customer') {
+      // The verify screen is where vendor accounts are created; verified users pass straight through.
+      router.push(verifyEmailPath({ asVendor: true, redirectTo }));
+      return;
+    }
+    router.push(getSafeRedirect(redirectTo) ?? ROLE_REDIRECT[mapped.role] ?? '/store');
+  } finally { setLoading(false); }
+}, [router]);
 
 
   const register = useCallback(async (regData: RegisterData, options?: RegisterOptions) => {
@@ -129,11 +129,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!mapped.emailVerified) {
         // A 6-digit code was emailed. Vendor onboarding happens after verification.
         toast.success('Account created. Check your email for a 6-digit code.');
-        router.push(verifyEmailPath({ asVendor: options?.asVendor }));
+        router.push(verifyEmailPath({ asVendor: options?.asVendor, redirectTo: options?.redirectTo }));
+
         return;
       }
       toast.success('Account created!');
-      router.push(options?.asVendor ? '/vendor/onboarding?intent=vendor' : (ROLE_REDIRECT[mapped.role] ?? '/store'));
+      router.push(options?.asVendor ? '/vendor/onboarding?intent=vendor' : (getSafeRedirect(options?.redirectTo) ?? ROLE_REDIRECT[mapped.role] ?? '/store'));
     } finally { setLoading(false); }
   }, [router]);
 
