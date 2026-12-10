@@ -101,8 +101,8 @@ import type { Booking, BookingEvent, BookingListFilters, BookingSummary, CreateB
 import type { ConversationRef, ConversationSummary, MessagePage, MessageReport } from '../types/messaging';
 import type { ListingReviews } from '../types/review';
 import type {
-  AdminPaymentRow, AdminSubscriptionRow, AdminVendorBilling, Invoice, PaymentAttempt, PaymentHistoryRow,
-  PaymentMethods, Plan, RevenueRow, SubscriptionOverview,
+  AdminPaymentDetail, AdminPaymentRow, AdminSubscriptionRow, AdminVendorBilling, Invoice, PaymentAttempt, PaymentHistoryRow,
+  PaymentMethods, Plan, ProviderEvent, RevenueRow, SubscriptionOverview,
 } from '../types/subscription';
 
 // ── Categories ────────────────────────────────────────────────────────────────
@@ -285,7 +285,9 @@ export const adminBillingService = {
   revenue:        (from: string, to: string) => apiClient.get<RevenueRow[]>('/admin/subscriptions/revenue', { params: { from, to } }),
   payments:       (params: { status?: string; provider?: string; vendorId?: string; needsReview?: boolean; limit?: number; offset?: number } = {}) =>
     apiClient.get<AdminPaymentRow[]>('/admin/payments', { params }),
-  payment:        (id: string) => apiClient.get<Record<string, unknown>>(`/admin/payments/${id}`),
+  payment:        (id: string) => apiClient.get<AdminPaymentDetail>(`/admin/payments/${encodeURIComponent(id)}`),
+  providerEvents: (params: { state?: 'unmatched' | 'unprocessed'; limit: number; offset: number }) =>
+    apiClient.get<ProviderEvent[]>('/admin/payments/provider-events', { params }),
   review:         (id: string, note: string) => apiClient.post(`/admin/payments/${id}/review`, { note }),
   reverify:       (id: string) => apiClient.post(`/admin/payments/${id}/reverify`, {}),
 };

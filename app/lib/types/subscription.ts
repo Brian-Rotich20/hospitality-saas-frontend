@@ -148,3 +148,22 @@ export interface RevenueRow {
   count: number;
   needsReview: number;
 }
+
+export interface ProviderEvent {
+  id: string;
+  provider: AdminPaymentRow['provider'];
+  eventType: string;
+  attemptId: string | null;
+  receivedAt: string;
+  processedAt: string | null;
+  processingAttempts: number;
+  lastError: string | null;
+}
+
+export interface AdminPaymentDetail {
+  attempt: Omit<AdminPaymentRow, 'businessName'> & { verifiedAt: string | null; reviewNote: string | null };
+  invoice: Invoice | null;
+  providerEvents: ProviderEvent[];
+  revenueEntries: { id: string; entryType: RevenueRow['entryType']; amountMinor: number; currency: string; occurredAt: string }[];
+  auditTrail: AdminVendorBilling['auditTrail'];
+}

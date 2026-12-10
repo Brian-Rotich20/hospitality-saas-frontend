@@ -14,7 +14,7 @@ import type { AdminPaymentRow } from '../../../lib/types/subscription';
 import { ATTEMPT_LABEL, formatMoney } from '../../../lib/subscriptions/subscription-ui';
 import { formatTimestamp } from '../../../lib/bookings/booking-ui';
 import { Badge, Card, PageHeader, Table } from '../../../components/ui/Surface';
-import { Button } from '../../../components/ui/Button';
+import { Button, ButtonLink } from '../../../components/ui/Button';
 import { ConfirmDialog } from '../../../components/ui/Dialog';
 import { FilterTabs, LoadState, PAGE_SIZE, Pager } from '../../../components/admin/AdminList';
 
@@ -80,7 +80,8 @@ export default function AdminPaymentsPage() {
 
   return (
     <div>
-      <PageHeader title="Payments" description="Subscription payments by card and M-Pesa. Reviews record what you found; they never move money or change a vendor’s access." />
+      <PageHeader title="Payments" description="Subscription payments by card and M-Pesa. Reviews record what you found; they never move money or change a vendor’s access."
+        actions={<ButtonLink href="/admin/payments/provider-events">Provider events</ButtonLink>} />
       <FilterTabs label="Filter payments" value={filter} onChange={(v) => { setFilter(v); setPage(0); }}
         options={[{ value: 'review', label: 'Needs review' }, { value: 'all', label: 'All' }, { value: 'succeeded', label: 'Paid' }, { value: 'pending', label: 'Pending' }, { value: 'failed', label: 'Failed' }]} />
       <Card padded={false}>
@@ -102,6 +103,7 @@ export default function AdminPaymentsPage() {
                   </td>
                   <td className="text-text-secondary">{p.providerReceipt ?? p.providerReference ?? '—'}</td>
                   <td className="text-right whitespace-nowrap">
+                    <ButtonLink size="sm" variant="ghost" href={`/admin/payments/${p.id}`}>Details</ButtonLink>
                     {(p.status === 'pending' || p.status === 'initiated' || (p.requiresReview && !p.reviewedAt)) && (
                       <Button size="sm" variant="ghost" loading={busy === p.id} onClick={() => void reverify(p)}>Re-check</Button>
                     )}
