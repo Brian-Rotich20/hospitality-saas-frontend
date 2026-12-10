@@ -4,7 +4,7 @@
 // count endpoint and lists return at most 100 rows, so a full page is shown as "100+".
 
 import Link from 'next/link';
-import { CalendarClock, Flag, Receipt, Store, Activity } from 'lucide-react';
+import { CalendarClock, Flag, Receipt, Store } from 'lucide-react';
 import { adminBillingService, adminModerationService, adminOperationsService, adminService } from '../../../lib/api/endpoints';
 import { useLoad } from '../../../lib/hooks/useLoad';
 import { formatMoney } from '../../../lib/subscriptions/subscription-ui';
@@ -75,7 +75,7 @@ export default function AdminDashboardPage() {
           ) : <p className="text-[15px] text-text-secondary">Not set</p>}
         </SectionCard>
 
-        <SectionCard title="System" action={<Activity size={18} className="text-text-muted" aria-hidden />}>
+        <SectionCard title="System" viewAll={{ href: '/admin/operations', label: 'Operations' }}>
           {!h ? <Skeleton className="h-24 w-full" /> : (
             <ul className="divide-y divide-border text-[14px]">
               <li className="flex justify-between py-2.5 first:pt-0"><span>Database</span>{h.database ? <Badge tone="success" dot>OK</Badge> : <Badge tone="error" dot>Down</Badge>}</li>
