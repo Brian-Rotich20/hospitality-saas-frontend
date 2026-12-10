@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import { listingsService } from '../../../../lib/api/endpoints';
 import { LoadingSpinner } from '../../../../components/common/LoadingSpinner';
+import { VendorReviews } from '../../../../components/listings/VendorReviews';
 import toast from 'react-hot-toast';
 import { publishErrorToast } from '../../../../lib/listings/publish';
 import {
@@ -374,6 +375,8 @@ export default function VendorListingDetailPage() {
                 <DetailItem icon={Star}         label="Rating"    value={listing.rating ? `${listing.rating.toFixed(1)} / 5.0 (${listing.reviewCount ?? 0})` : 'No ratings yet'} />
               </div>
             </div>
+
+            <VendorReviews key={listing.id} listingId={listing.id} />
 
             {/* Amenities */}
             {amenities.length > 0 && (

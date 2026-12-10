@@ -99,6 +99,7 @@ import type { Listing, Category, ListingFilters } from '../types/listing';
 import type { Vendor, UpdateVendorInput, PayoutDetailsInput } from '../types/vendor';
 import type { Booking, BookingEvent, BookingListFilters, BookingSummary, CreateBookingRequest } from '../types/booking';
 import type { ConversationRef, ConversationSummary, MessagePage, MessageReport } from '../types/messaging';
+import type { ListingReviews } from '../types/review';
 import type {
   AdminPaymentRow, AdminSubscriptionRow, AdminVendorBilling, Invoice, PaymentAttempt, PaymentHistoryRow,
   PaymentMethods, Plan, RevenueRow, SubscriptionOverview,
@@ -237,7 +238,7 @@ export const reviewsService = {
   create: (data: { bookingId: string; rating: number; title?: string; body: string }) =>
     apiClient.post(API_ENDPOINTS.REVIEWS.CREATE, data),
   getForListing: (listingId: string, limit = 20, offset = 0) =>
-    apiClient.get(API_ENDPOINTS.REVIEWS.LIST_FOR_LISTING(listingId), { params: { limit, offset } }),
+    apiClient.get<ListingReviews>(API_ENDPOINTS.REVIEWS.LIST_FOR_LISTING(listingId), { params: { limit, offset } }),
   getEligibility: (listingId: string) =>
     apiClient.get(API_ENDPOINTS.REVIEWS.ELIGIBILITY(listingId)),
   addReply: (reviewId: string, reply: string) =>
