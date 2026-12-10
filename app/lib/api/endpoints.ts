@@ -185,7 +185,10 @@ export const adminService = {
     apiClient.put<Vendor>(API_ENDPOINTS.ADMIN_VENDORS.REINSTATE(id), reason ? { reason } : {}),
 
   getAllBookings: (filters?: BookingListFilters) =>
-    apiClient.get(API_ENDPOINTS.ADMIN_BOOKINGS.GET_ALL, { params: filters }),
+    apiClient.get<BookingSummary[]>(API_ENDPOINTS.ADMIN_BOOKINGS.GET_ALL, { params: filters }),
+
+  getBooking: (id: string) =>
+    apiClient.get<Booking & { events: BookingEvent[] }>(`/admin/bookings/${encodeURIComponent(id)}`),
 
   getAllCustomers: (filters?: CustomerFilters) =>
     apiClient.get<Customer[]>(API_ENDPOINTS.ADMIN_CUSTOMERS.GET_ALL, { params: filters }),

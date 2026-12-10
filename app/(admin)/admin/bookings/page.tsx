@@ -4,9 +4,10 @@
 // Bookings carry no money: LinkMart never prices, charges or settles them.
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { adminService } from '../../../lib/api/endpoints';
 import { useLoad } from '../../../lib/hooks/useLoad';
-import type { BookingStatus, BookingSummary } from '../../../lib/types/booking';
+import type { BookingStatus } from '../../../lib/types/booking';
 import { formatDateRange, formatTimestamp, statusMeta } from '../../../lib/bookings/booking-ui';
 import { Badge, Card, PageHeader, Table } from '../../../components/ui/Surface';
 import { FilterTabs, LoadState, PAGE_SIZE, Pager } from '../../../components/admin/AdminList';
@@ -20,7 +21,7 @@ export default function AdminBookingsPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [page, setPage] = useState(0);
   const { data, error, loading, reload } = useLoad(
-    () => adminService.getAllBookings({ ...(filter === 'all' ? {} : { status: filter }), limit: PAGE_SIZE + 1, offset: page * PAGE_SIZE }) as Promise<{ data: BookingSummary[] }>,
+    () => adminService.getAllBookings({ ...(filter === 'all' ? {} : { status: filter }), limit: PAGE_SIZE + 1, offset: page * PAGE_SIZE }),
     [filter, page],
   );
   const rows = (data ?? []).slice(0, PAGE_SIZE);
@@ -42,7 +43,7 @@ export default function AdminBookingsPage() {
             <tbody>
               {rows.map((b) => (
                 <tr key={b.id}>
-                  <td className="font-semibold max-w-[260px] truncate">{b.listing?.title ?? '—'}</td>
+                  <td className="font-semibold max-w-[260px] truncate"><Link className="text-primary underline underline-offset-2" href={`/admin/bookings/${b.id}`}>{b.listing?.title ?? 'View booking'}</Link></td>
                   <td>{b.customer?.fullName ?? '—'}</td>
                   <td className="whitespace-nowrap">{formatDateRange(b.startDate, b.endDate)}</td>
                   <td>{b.guests.toLocaleString()}</td>
