@@ -6,38 +6,12 @@ import { Star } from 'lucide-react';
 import { ReviewGate }          from './ReviewGate';
 import { ReviewModeration }    from './ReviewModeration';
 import { serverFetch }         from '../../lib/api/server';
+import { MAX_OFFSET, readPage } from '../../lib/pagination';
+import type { ListingReview, ListingReviews } from '../../lib/types/review';
+import { PageLinks } from '../ui/PageLinks';
+import { Notice } from '../ui/Surface';
 
-interface Review {
-  id:              string;
-  rating:          number;
-  title?:          string;
-  body:            string;
-  vendorReply?:    string;
-  vendorRepliedAt?: string;
-  createdAt:       string;
-  customer: {
-    id:       string;
-    fullName?: string;
-  };
-}
-
-interface Stats {
-  total:   number;
-  /** Number with one decimal, or null when there are no reviews (backend contract). */
-  average: number | null;
-  five:    number;
-  four:    number;
-  three:   number;
-  two:     number;
-  one:     number;
-}
-
-const EMPTY: { reviews: Review[]; stats: Stats } = { reviews: [], stats: { total: 0, average: null, five: 0, four: 0, three: 0, two: 0, one: 0 } };
-
-async function fetchReviews(listingId: string): Promise<{ reviews: Review[]; stats: Stats }> {
-  const { data } = await serverFetch<{ reviews: Review[]; stats: Stats }>(`/reviews/listing/${encodeURIComponent(listingId)}?limit=20`);
-  return data ?? EMPTY;
-}
+const PAGE_SIZE = 20;
 
 function StarRow({ rating, size = 14 }: { rating: number; size?: number }) {
   return (
@@ -62,7 +36,7 @@ function RatingBar({ stars, count, total }: { stars: number; count: number; tota
   );
 }
 
-function ReviewCard({ review }: { review: Review }) {
+function ReviewCard({ review }: { review: ListingReview }) {
   const name = review.customer.fullName ?? 'Customer';
   const initials = name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const date = new Date(review.createdAt).toLocaleDateString('en-KE', { month: 'long', year: 'numeric' });
@@ -88,13 +62,27 @@ function ReviewCard({ review }: { review: Review }) {
   );
 }
 
-export async function ReviewSection({ listingId }: { listingId: string }) {
-  const { reviews, stats } = await fetchReviews(listingId);
+export async function ReviewSection({ listingId, searchParams }: { listingId: string; searchParams: Record<string, string | string[] | undefined> }) {
+  const page = readPage(searchParams.reviewPage, PAGE_SIZE);
+  const offset = (page - 1) * PAGE_SIZE;
+  const { data } = await serverFetch<ListingReviews>(`/reviews/listing/${encodeURIComponent(listingId)}?limit=${PAGE_SIZE}&offset=${offset}`);
+  const reviews = data?.reviews ?? [];
+  const stats = data?.stats;
+
+  function pageHref(target: number) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(searchParams)) {
+      if (key === 'reviewPage' || value === undefined) continue;
+      for (const item of Array.isArray(value) ? value : [value]) query.append(key, item);
+    }
+    if (target > 1) query.set('reviewPage', String(target));
+    return `/store/${encodeURIComponent(listingId)}${query.size ? `?${query}` : ''}#reviews`;
+  }
   return (
     <section id="reviews" aria-labelledby="reviews-heading" className="scroll-mt-24">
       <h2 id="reviews-heading" className="text-[17px] font-semibold text-text-primary mb-4">Reviews</h2>
 
-      {stats.total > 0 && stats.average !== null && (
+      {stats && stats.total > 0 && stats.average !== null && (
         <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-10 items-center bg-card border border-border rounded-2xl p-5 mb-6">
           <div>
             <p className="flex items-baseline gap-1"><span className="text-[32px] leading-none font-semibold text-text-primary tabular">{stats.average.toFixed(1)}</span><span className="text-[14px] text-text-secondary">/5</span></p>
@@ -112,11 +100,14 @@ export async function ReviewSection({ listingId }: { listingId: string }) {
       {/* Eligibility check + form (client component) */}
       <ReviewGate listingId={listingId} />
 
-      {reviews.length > 0 ? (
+      {!data ? <Notice tone="error" title="Reviews could not be loaded" /> : reviews.length > 0 ? (
         <ul className="mt-2 divide-y divide-border">{reviews.map((r) => <ReviewCard key={r.id} review={r} />)}</ul>
       ) : (
-        <p className="mt-3 text-[14px] text-text-secondary">No reviews yet. Customers can review after a completed booking.</p>
+        <p className="mt-3 text-[14px] text-text-secondary">{page > 1 ? 'No reviews on this page.' : 'No reviews yet. Customers can review after a completed booking.'}</p>
       )}
+      <PageLinks label="Review pages" page={page}
+        previous={page > 1 ? pageHref(page - 1) : undefined}
+        next={stats && offset + PAGE_SIZE < stats.total && offset + PAGE_SIZE <= MAX_OFFSET ? pageHref(page + 1) : undefined} />
     </section>
   );
 }

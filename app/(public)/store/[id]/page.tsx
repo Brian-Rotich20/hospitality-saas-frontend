@@ -27,13 +27,16 @@ const fetchListing = cache(async (id: string) => {
   return data;
 });
 
-interface Props { params: Promise<{ id: string }> }
+interface Props {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
 
 const BASIS: Record<string, string> = {
   per_hour: 'Priced per hour', per_day: 'Priced per day', per_person: 'Priced per person', package: 'Priced as a package', contact: 'Price on request',
 };
 
-export default async function ListingDetailPage({ params }: Props) {
+export default async function ListingDetailPage({ params, searchParams }: Props) {
   const { id } = await params;
   const listing = await fetchListing(id);
   if (!listing) notFound();
@@ -115,7 +118,7 @@ export default async function ListingDetailPage({ params }: Props) {
             </section>
 
             <Suspense fallback={<ReviewsSkeleton summary={reviewCount > 0} items={Math.min(reviewCount, 2)} />}>
-              <ReviewSection listingId={listing.id} />
+              <ReviewSection listingId={listing.id} searchParams={await searchParams} />
             </Suspense>
                 </div>
 
