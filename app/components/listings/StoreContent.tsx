@@ -14,6 +14,7 @@ import {
 import type { Listing, Category } from '../../lib/types/listing';
 import { ListingCard } from '../listings/ListingCard';
 import { CardBoundary } from './CardBoundary';
+import { PageLinks } from '../ui/PageLinks';
 
 const ICON_MAP: Record<string, React.ElementType> = {
   LayoutGrid, Building2, Utensils, Camera, Music,
@@ -103,12 +104,13 @@ function MobileCategoryGrid({ categories }: { categories: Category[] }) {
 }
 
 export function StoreLayout({
-  categories, listings, activeSlug, searchQuery,
+  categories, listings, activeSlug, searchQuery, pagination,
 }: {
   categories: Category[];
   listings: Listing[];
   activeSlug?: string;
   searchQuery?: string;
+  pagination: { page: number; total: number; previous?: string; next?: string };
 }) {
   const showMobileGrid = !activeSlug && !searchQuery;
   const headerH = 'var(--header-h, 116px)';
@@ -142,7 +144,7 @@ export function StoreLayout({
             </h1>
             {(activeSlug || searchQuery) && (
               <span className="text-[13px] text-text-secondary tabular-nums" role="status">
-                {listings.length >= 20 ? '20+' : listings.length} listing{listings.length === 1 ? '' : 's'}
+                {pagination.total} listing{pagination.total === 1 ? '' : 's'}
               </span>
             )}
             {(activeSlug || searchQuery) && (
@@ -163,7 +165,7 @@ export function StoreLayout({
                 <div className="empty-icon-wrap mb-3">
                   <Package size={24} className="text-border" />
                 </div>
-                <p className="text-sm font-bold mb-1 text-text-secondary">No services found</p>
+                <p className="text-sm font-bold mb-1 text-text-secondary">{pagination.page > 1 ? 'No services on this page' : 'No services found'}</p>
                 <p className="text-xs mb-4 text-text-muted">
                   {searchQuery ? 'Try fewer or different words, or a place name such as Karen.' : activeSlug ? 'Try a different category' : 'No services available yet'}
                 </p>
@@ -180,13 +182,9 @@ export function StoreLayout({
                     </CardBoundary>
                   ))}
                 </div>
-                {listings.length >= 20 && (
-                  <div className="flex justify-center mt-6">
-                    <button className="btn btn-ghost btn-sm">Load more</button>
-                  </div>
-                )}
               </>
             )}
+            <PageLinks label="Listing pages" {...pagination} />
           </div>
         </main>
       </div>

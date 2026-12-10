@@ -11,7 +11,7 @@ export function getServerApiUrl(): string {
 export async function serverFetch<T = unknown>(
   path: string,
   options: RequestInit = {}
-): Promise<{ data: T | null; error: string | null }> {
+): Promise<{ data: T | null; error: string | null; total?: number }> {
   const base = getServerApiUrl();
   const [cookieStore, incoming] = await Promise.all([cookies(), headers()]);
   const cookieHeader = cookieStore.toString();
@@ -45,8 +45,8 @@ export async function serverFetch<T = unknown>(
       return { data: null, error: msg };
     }
 
-    const json = JSON.parse(text) as { data?: T };
-    return { data: (json.data ?? json) as T, error: null };
+    const json = JSON.parse(text) as { data?: T; total?: number };
+    return { data: (json.data ?? json) as T, error: null, total: typeof json.total === 'number' ? json.total : undefined };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`[serverFetch] ${options.method ?? 'GET'} ${path} threw: ${message}`);
