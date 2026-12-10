@@ -4,6 +4,7 @@
 
 import { Star } from 'lucide-react';
 import { ReviewGate }          from './ReviewGate';
+import { ReviewModeration }    from './ReviewModeration';
 import { serverFetch }         from '../../lib/api/server';
 
 interface Review {
@@ -82,6 +83,7 @@ function ReviewCard({ review }: { review: Review }) {
           <p className="text-[13px] leading-relaxed text-text-secondary">{review.vendorReply}</p>
         </div>
       )}
+      <ReviewModeration reviewId={review.id} />
     </li>
   );
 }

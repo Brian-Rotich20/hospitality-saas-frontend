@@ -243,6 +243,8 @@ export const reviewsService = {
     apiClient.get(API_ENDPOINTS.REVIEWS.ELIGIBILITY(listingId)),
   addReply: (reviewId: string, reply: string) =>
     apiClient.post(API_ENDPOINTS.REVIEWS.REPLY(reviewId), { reply }),
+  setVisibility: (reviewId: string, isVisible: boolean) =>
+    apiClient.patch(`/reviews/${encodeURIComponent(reviewId)}/visibility`, { isVisible }),
 };
 
 // ── Messaging (polling; no websockets) ───────────────────────────────────────
