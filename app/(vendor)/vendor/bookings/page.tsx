@@ -13,11 +13,12 @@ import { ReasonDialog } from '../../../components/bookings/ReasonDialog';
 import { BookingStatusBadge } from '../../../components/bookings/BookingStatusBadge';
 import { Card, EmptyState, Notice, Skeleton } from '../../../components/ui/Surface';
 import { Button, buttonClass } from '../../../components/ui/Button';
+import { Pager } from '../../../components/admin/AdminList';
+import { MAX_OFFSET } from '../../../lib/pagination';
 import { HeroBanner, HeroSearch, Meta, PillTabs, Thumb } from '../../../components/ui/Dashboard';
 import { Calendar, Clock, User, Users, Check, X, ChevronRight } from 'lucide-react';
 
-// The list endpoint returns at most 100 rows per call; counts below cover the latest 100.
-const LIMIT = 100;
+const LIMIT = 25;
 
 type Tab = 'all' | BookingStatus;
 const TABS: { key: Tab; label: string }[] = [
@@ -89,23 +90,32 @@ export default function VendorBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('all');
+  const [page, setPage] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
   const [search, setSearch] = useState('');
   const [actionId, setActionId] = useState<string | null>(null);
   const [declineTarget, setDeclineTarget] = useState<string | null>(null);
   const inFlight = useRef(false);
+  const request = useRef(0);
 
   const fetchBookings = useCallback(async (quiet = false) => {
+    const sequence = ++request.current;
     if (!quiet) setLoading(true);
     setError(null);
     try {
-      const res = await bookingsService.getVendorBookings({ limit: LIMIT });
-      setBookings(Array.isArray(res.data) ? res.data : []);
+      const res = await bookingsService.getVendorBookings({
+        status: activeTab === 'all' ? undefined : activeTab, limit: LIMIT + 1, offset: page * LIMIT,
+      });
+      if (request.current !== sequence) return;
+      const rows = Array.isArray(res.data) ? res.data : [];
+      setBookings(rows.slice(0, LIMIT));
+      setHasNext(rows.length > LIMIT && (page + 1) * LIMIT <= MAX_OFFSET);
     } catch (err) {
-      setError(bookingErrorMessage(err, 'Could not load your bookings.'));
+      if (request.current === sequence) setError(bookingErrorMessage(err, 'Could not load your bookings.'));
     } finally {
-      setLoading(false);
+      if (request.current === sequence) setLoading(false);
     }
-  }, []);
+  }, [activeTab, page]);
 
   useEffect(() => { void fetchBookings(); }, [fetchBookings]);
 
@@ -143,11 +153,6 @@ export default function VendorBookingsPage() {
     (activeTab === 'all' || b.status === activeTab) &&
     (!q || b.listing?.title?.toLowerCase().includes(q) || b.customer?.fullName?.toLowerCase().includes(q)));
 
-  const counts = TABS.reduce((acc, tab) => {
-    acc[tab.key] = tab.key === 'all' ? bookings.length : bookings.filter(b => b.status === tab.key).length;
-    return acc;
-  }, {} as Record<Tab, number>);
-
   return (
     <div className="space-y-5">
       {declineTarget && (
@@ -166,8 +171,12 @@ export default function VendorBookingsPage() {
         <HeroSearch value={search} onChange={setSearch} placeholder="Search by listing or customer name…" label="Search bookings" />
       </HeroBanner>
 
-      <PillTabs label="Filter by status" value={activeTab} onChange={setActiveTab}
-        tabs={TABS.map((t) => ({ key: t.key, label: t.label, count: counts[t.key] }))} />
+      <PillTabs label="Filter by status" value={activeTab} onChange={(value) => {
+        if (inFlight.current || (value === activeTab && page === 0)) return;
+        setLoading(true);
+        setActiveTab(value);
+        setPage(0);
+      }} tabs={TABS} />
 
       {error && (
         <Notice tone="error" title={error} action={<Button size="sm" variant="secondary" onClick={() => void fetchBookings()}>Retry</Button>} />
@@ -177,8 +186,8 @@ export default function VendorBookingsPage() {
         <div className="space-y-4">{[0, 1].map((i) => <Skeleton key={i} className="h-[140px] w-full rounded-2xl" />)}</div>
       ) : !error && filtered.length === 0 ? (
         <Card>
-          <EmptyState icon={<Calendar size={20} />} title={bookings.length === 0 ? 'No bookings yet' : 'No bookings found'}>
-            {bookings.length === 0
+          <EmptyState icon={<Calendar size={20} />} title={page === 0 && activeTab === 'all' && bookings.length === 0 ? 'No bookings yet' : 'No bookings found'}>
+            {page === 0 && activeTab === 'all' && bookings.length === 0
               ? 'Requests from customers will appear here. Publish a listing to start receiving them.'
               : activeTab === 'requested' ? 'No requests waiting for a reply.' : 'Try a different filter or search.'}
           </EmptyState>
@@ -191,11 +200,13 @@ export default function VendorBookingsPage() {
                 onDecline={(id) => setDeclineTarget(id)} busy={actionId !== null} />
             ))}
           </ul>
-          {bookings.length >= LIMIT && (
-            <p className="text-center text-[12px] text-text-muted">Showing your {LIMIT} most recent bookings.</p>
-          )}
         </>
       )}
+      {!loading && !error && <Pager page={page} hasNext={hasNext} onPage={(value) => {
+        if (inFlight.current) return;
+        setLoading(true);
+        setPage(value);
+      }} shown={bookings.length} />}
     </div>
   );
 }

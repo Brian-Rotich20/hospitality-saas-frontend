@@ -34,7 +34,7 @@ export function Pager({ page, hasNext, onPage, shown }: { page: number; hasNext:
   if (page === 0 && !hasNext) return null;
   return (
     <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-border text-[13px] text-text-secondary">
-      <span className="tabular">Rows {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + shown}</span>
+      <span className="tabular">{shown > 0 ? `Rows ${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + shown}` : `Page ${page + 1}`}</span>
       <div className="flex gap-2">
         <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => onPage(page - 1)}>Previous</Button>
         <Button size="sm" variant="secondary" disabled={!hasNext} onClick={() => onPage(page + 1)}>Next</Button>

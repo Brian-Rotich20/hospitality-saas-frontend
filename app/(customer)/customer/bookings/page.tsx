@@ -1,11 +1,11 @@
 'use client';
 
 // The customer's bookings: search in the banner, tabs with counts, one card per booking.
-// GET /bookings/me returns at most 100 rows; filtering and counts happen here.
 
 import { useMemo, useState } from 'react';
 import { ArrowUpRight, Calendar, ChevronRight, Clock, Store, Users } from 'lucide-react';
 import { bookingsService } from '../../../lib/api/endpoints';
+import { errorMessage } from '../../../lib/api/client';
 import { useLoad } from '../../../lib/hooks/useLoad';
 import type { BookingSummary } from '../../../lib/types/booking';
 import { bookingErrorMessage, deadlineLabel, formatDateRange, todayInNairobi } from '../../../lib/bookings/booking-ui';
@@ -14,8 +14,10 @@ import { Button, ButtonLink, buttonClass } from '../../../components/ui/Button';
 import { HeroBanner, HeroSearch, Meta, PillTabs, Thumb } from '../../../components/ui/Dashboard';
 import { BookingStatusBadge } from '../../../components/bookings/BookingStatusBadge';
 import Link from 'next/link';
+import { MAX_OFFSET } from '../../../lib/pagination';
 
 type Tab = 'upcoming' | 'requests' | 'past' | 'closed';
+const PAGE_SIZE = 50;
 
 function tabOf(b: BookingSummary, today: string): Tab {
   if (b.status === 'requested') return 'requests';
@@ -64,11 +66,16 @@ function BookingCard({ b }: { b: BookingSummary }) {
 
 export default function CustomerBookingsPage() {
   const today = useMemo(() => todayInNairobi(), []);
-  const { data, error, loading, reload } = useLoad(() => bookingsService.getMyBookings({ limit: 100 }), []);
+  const { data, error, loading, reload } = useLoad(() => bookingsService.getMyBookings({ limit: PAGE_SIZE + 1 }), []);
   const [picked, setPicked] = useState<Tab | null>(null);
   const [q, setQ] = useState('');
+  const [more, setMore] = useState<BookingSummary[]>([]);
+  const [nextOffset, setNextOffset] = useState(PAGE_SIZE);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState<string | null>(null);
 
-  const all = data ?? [];
+  const all = Array.from(new Map([...(data ?? []).slice(0, PAGE_SIZE), ...more].map((booking) => [booking.id, booking])).values());
   const counts = all.reduce((acc, b) => { acc[tabOf(b, today)]++; return acc; }, { upcoming: 0, requests: 0, past: 0, closed: 0 } as Record<Tab, number>);
   // Open on the tab that has something, unless the customer picked one.
   const tab: Tab = picked ?? (counts.upcoming ? 'upcoming' : counts.requests ? 'requests' : counts.past ? 'past' : 'upcoming');
@@ -77,6 +84,23 @@ export default function CustomerBookingsPage() {
     .filter((b) => tabOf(b, today) === tab)
     .filter((b) => !needle || b.listing?.title?.toLowerCase().includes(needle) || b.vendor?.businessName?.toLowerCase().includes(needle))
     .sort((a, b) => (tab === 'upcoming' || tab === 'requests' ? a.startDate.localeCompare(b.startDate) : b.startDate.localeCompare(a.startDate)));
+
+  async function loadMore() {
+    if (loadingMore) return;
+    if (!picked) setPicked(tab);
+    setLoadingMore(true);
+    setMoreError(null);
+    try {
+      const response = await bookingsService.getMyBookings({ limit: PAGE_SIZE + 1, offset: nextOffset });
+      setMore((current) => [...current, ...response.data.slice(0, PAGE_SIZE)]);
+      setNextOffset(nextOffset + PAGE_SIZE);
+      setHasMore(response.data.length > PAGE_SIZE);
+    } catch (err) {
+      setMoreError(errorMessage(err, 'Could not load more bookings.'));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -107,7 +131,13 @@ export default function CustomerBookingsPage() {
       ) : (
         <ul className="space-y-3">{rows.map((b) => <BookingCard key={b.id} b={b} />)}</ul>
       )}
-      {all.length >= 100 && <p className="text-center text-[12px] text-text-muted">Showing your 100 most recent bookings.</p>}
+      {!error && hasMore && (data?.length ?? 0) > PAGE_SIZE && nextOffset <= MAX_OFFSET && (
+        <div className="space-y-2 text-center">
+          {moreError && <p className="text-sm text-error" role="alert">{moreError}</p>}
+          <Button variant="secondary" loading={loadingMore} loadingText="Loading bookings…" onClick={() => void loadMore()}>Load more bookings</Button>
+          <p className="text-xs text-text-secondary">Search and tab counts use the {all.length.toLocaleString('en-KE')} bookings loaded so far.</p>
+        </div>
+      )}
     </div>
   );
 }
