@@ -51,6 +51,7 @@ const NAV: Record<Role, { title: string; primary: NavItem[]; general: NavItem[] 
       { href: '/admin/payments',      label: 'Payments',      Icon: Receipt },
       { href: '/admin/revenue',       label: 'Revenue',       Icon: TrendingUp },
       { href: '/admin/messages',      label: 'Message reports', Icon: Flag },
+      { href: '/admin/reviews',       label: 'Listing reviews', Icon: Flag },
       { href: '/admin/categories',    label: 'Categories',    Icon: Tags },
     ],
     general: [

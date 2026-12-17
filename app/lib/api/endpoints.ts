@@ -99,7 +99,7 @@ import type { Listing, Category, ListingFilters } from '../types/listing';
 import type { Vendor, UpdateVendorInput, PayoutDetailsInput } from '../types/vendor';
 import type { Booking, BookingEvent, BookingListFilters, BookingSummary, CreateBookingRequest } from '../types/booking';
 import type { ConversationRef, ConversationSummary, MessagePage, MessageReport } from '../types/messaging';
-import type { ListingReviews } from '../types/review';
+import type { AdminReview, ListingReviews } from '../types/review';
 import type {
   AdminPaymentDetail, AdminPaymentRow, AdminSubscriptionRow, AdminVendorBilling, Invoice, PaymentAttempt, PaymentHistoryRow,
   PaymentMethods, Plan, ProviderEvent, RevenueRow, SubscriptionOverview,
@@ -235,6 +235,8 @@ export const passwordService = {
 };
 
 export const reviewsService = {
+  adminList: (params: { visibility: 'all' | 'visible' | 'hidden'; listingId?: string; limit: number; offset: number }) =>
+    apiClient.get<AdminReview[]>('/admin/reviews', { params }),
   create: (data: { bookingId: string; rating: number; title?: string; body: string }) =>
     apiClient.post(API_ENDPOINTS.REVIEWS.CREATE, data),
   getForListing: (listingId: string, limit = 20, offset = 0) =>
