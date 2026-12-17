@@ -80,7 +80,7 @@ export default function AdminPaymentsPage() {
 
   return (
     <div>
-      <PageHeader title="Payments" description="Subscription payments by card and M-Pesa. Reviews record what you found; they never move money or change a vendor’s access."
+      <PageHeader title="Payment history" description="Review past card and M-Pesa transactions."
         actions={<ButtonLink href="/admin/payments/provider-events">Provider events</ButtonLink>} />
       <FilterTabs label="Filter payments" value={filter} onChange={(v) => { setFilter(v); setPage(0); }}
         options={[{ value: 'review', label: 'Needs review' }, { value: 'all', label: 'All' }, { value: 'succeeded', label: 'Paid' }, { value: 'pending', label: 'Pending' }, { value: 'failed', label: 'Failed' }]} />

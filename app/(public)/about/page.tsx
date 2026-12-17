@@ -6,11 +6,6 @@ export const metadata = {
   description: 'Request to book hospitality vendors in Kenya. Vendors reply within 24 hours and you pay them directly.',
 };
 
-// Every statement here mirrors how the product actually behaves (see backend API reference):
-// request-to-book, a 24-hour reply window, contact details after acceptance, no booking payments,
-// and a vendor subscription with a one-month free trial. No prices are stated: the price is set by
-// LinkMart administrators and shown to vendors in their billing page.
-
 const CUSTOMER_STEPS = [
   { title: 'Find a vendor', body: 'Browse venues, caterers and event services, and check the dates you need on each listing’s calendar.' },
   { title: 'Send a request', body: 'Choose your dates and number of guests. Sending a request is free and doesn’t hold the dates yet.' },
@@ -19,8 +14,8 @@ const CUSTOMER_STEPS = [
 ];
 
 const VENDOR_POINTS = [
-  { title: 'Free for your first month', body: 'Switch your account to a vendor account and your free trial starts straight away.' },
-  { title: 'One subscription, no commission', body: 'LinkMart charges vendors a subscription, paid by M-Pesa or card. There is no commission on your bookings.' },
+  { title: 'Free to join and list', body: 'Switch to a vendor account and start listing your business for free.' },
+  { title: 'Keep what you earn', body: 'Customers pay you directly. LinkMart takes no commission on your bookings.' },
   { title: 'You stay in control', body: 'Publish listings, block dates you can’t take, and accept or decline each request.' },
 ];
 

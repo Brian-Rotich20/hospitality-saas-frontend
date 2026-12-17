@@ -134,7 +134,6 @@ const CODE_MESSAGES: Record<string, string> = {
   REQUEST_EXPIRED:        'This request has expired. The 24-hour response window has passed.',
   INVALID_TRANSITION:     'This booking has changed. Refresh to see its current status.',
   BOOKING_STARTED:        'Bookings cannot be cancelled on or after the start date.',
-  SUBSCRIPTION_INACTIVE:  'Your subscription is inactive. Renew it to accept booking requests.',
   VENDOR_SUSPENDED:       'Your vendor account is suspended.',
   RATE_LIMITED:           'Too many attempts. Please wait a minute and try again.',
   NOT_FOUND:              'This booking could not be found.',

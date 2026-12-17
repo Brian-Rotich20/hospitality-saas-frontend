@@ -101,8 +101,7 @@ import type { Booking, BookingEvent, BookingListFilters, BookingSummary, CreateB
 import type { ConversationRef, ConversationSummary, MessagePage, MessageReport } from '../types/messaging';
 import type { AdminReview, ListingReviews } from '../types/review';
 import type {
-  AdminPaymentDetail, AdminPaymentRow, AdminSubscriptionRow, AdminVendorBilling, Invoice, PaymentAttempt, PaymentHistoryRow,
-  PaymentMethods, Plan, ProviderEvent, RevenueRow, SubscriptionOverview,
+  AdminPaymentDetail, AdminPaymentRow, AdminVendorBilling, ProviderEvent, RevenueRow,
 } from '../types/subscription';
 
 // ── Categories ────────────────────────────────────────────────────────────────
@@ -260,32 +259,9 @@ export const messagingService = {
   report:      (messageId: string, reason: string) => apiClient.post(`/messages/${messageId}/report`, { reason }),
 };
 
-// ── Vendor subscription (the only payments LinkMart processes) ───────────────
-export const subscriptionService = {
-  paymentMethods: () => apiClient.get<PaymentMethods>('/subscriptions/payment-methods'),
-  overview:       () => apiClient.get<SubscriptionOverview>('/subscriptions/me'),
-  invoices:       (limit = 24, offset = 0) => apiClient.get<Invoice[]>('/subscriptions/me/invoices', { params: { limit, offset } }),
-  payments:       (limit = 24, offset = 0) => apiClient.get<PaymentHistoryRow[]>('/subscriptions/me/payments', { params: { limit, offset } }),
-  /** One Idempotency-Key per user action; reuse it when retrying the same action. */
-  pay: (input: { provider: 'paystack' } | { provider: 'mpesa'; phone: string }, idempotencyKey: string) =>
-    apiClient.post<PaymentAttempt>('/subscriptions/me/payments', input, { headers: { 'Idempotency-Key': idempotencyKey } }),
-  payment:        (id: string) => apiClient.get<PaymentAttempt>(`/subscriptions/me/payments/${id}`),
-  cancel:         () => apiClient.post('/subscriptions/me/cancel', {}),
-  resume:         () => apiClient.post('/subscriptions/me/resume', {}),
-  setAutoRenew:   (enabled: boolean) => apiClient.patch<{ autoRenewOptIn: boolean }>('/subscriptions/me/auto-renew', { enabled }),
-};
-
 // ── Admin: billing, payments, moderation, operations ─────────────────────────
 export const adminBillingService = {
-  subscriptions:  (params: { status?: string; limit?: number; offset?: number } = {}) =>
-    apiClient.get<AdminSubscriptionRow[]>('/admin/subscriptions', { params }),
   vendorBilling:  (vendorId: string) => apiClient.get<AdminVendorBilling>(`/admin/subscriptions/vendors/${vendorId}`),
-  plans:          () => apiClient.get<Plan[]>('/admin/subscriptions/plans'),
-  createPlan:     (input: { code: string; name: string; amountMinor: number; currency: 'KES'; activate: boolean }) =>
-    apiClient.post<Plan>('/admin/subscriptions/plans', input),
-  setPlanActive:  (id: string, active: boolean) => apiClient.patch<Plan>(`/admin/subscriptions/plans/${id}`, { active }),
-  unenrolled:     () => apiClient.get<{ id: string; businessName: string; status: string; createdAt: string }[]>('/admin/subscriptions/unenrolled'),
-  enrol:          (vendorId: string) => apiClient.post(`/admin/subscriptions/unenrolled/${vendorId}/enrol`, {}),
   revenue:        (from: string, to: string) => apiClient.get<RevenueRow[]>('/admin/subscriptions/revenue', { params: { from, to } }),
   payments:       (params: { status?: string; provider?: string; vendorId?: string; needsReview?: boolean; limit?: number; offset?: number } = {}) =>
     apiClient.get<AdminPaymentRow[]>('/admin/payments', { params }),

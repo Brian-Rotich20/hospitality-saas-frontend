@@ -30,7 +30,7 @@ export default function AdminVendorsPage() {
 
   return (
     <div>
-      <PageHeader title="Vendors" description="Every vendor account. Open one to see its billing, or to suspend or reinstate it." />
+      <PageHeader title="Vendors" description="Every vendor account. Open an account to view its details, suspend it or reinstate it." />
       <FilterTabs label="Filter vendors" value={filter} onChange={(v) => { setFilter(v); setPage(0); }}
         options={[{ value: 'all', label: 'All' }, { value: 'approved', label: 'Active' }, { value: 'suspended', label: 'Suspended' }]} />
       <Card padded={false}>

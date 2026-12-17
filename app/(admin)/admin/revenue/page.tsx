@@ -32,7 +32,7 @@ export default function AdminRevenuePage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Revenue" description="Subscription income recorded after each payment is verified with the provider." />
+      <PageHeader title="Historical revenue" description="Past payments, refunds and reversals verified with the provider." />
 
       <Card>
         <form className="flex flex-wrap items-end gap-4" onSubmit={(e) => e.preventDefault()}>

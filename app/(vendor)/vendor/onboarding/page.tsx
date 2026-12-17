@@ -1,8 +1,6 @@
 'use client';
 
-// Vendor onboarding in three steps: business details, logo, ready. Becoming a vendor is
-// instant (POST /vendors/become, which needs a verified email and starts the one-month free
-// trial); the steps then fill in the profile (PUT /vendors/me) and point to the first listing.
+// Vendor onboarding covers business details, a logo, and the first listing.
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -10,12 +8,12 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { Check, ImagePlus } from 'lucide-react';
-import { subscriptionService, uploadService, vendorsService } from '../../../lib/api/endpoints';
+import { uploadService, vendorsService } from '../../../lib/api/endpoints';
 import { setProfileImage } from '../../../lib/hooks/useProfile';
 import type { ApiError } from '../../../lib/api/client';
 import type { Vendor } from '../../../lib/types/vendor';
 import { verifyEmailPath } from '../../../lib/auth/auth.context';
-import { formatDay, normaliseKenyanPhone } from '../../../lib/subscriptions/subscription-ui';
+import { normaliseKenyanPhone } from '../../../lib/vendors/contact';
 import { Button, ButtonLink } from '../../../components/ui/Button';
 import { Notice, Skeleton } from '../../../components/ui/Surface';
 
@@ -58,7 +56,6 @@ export default function VendorOnboardingPage() {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [trialEnds, setTrialEnds] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -84,13 +81,6 @@ export default function VendorOnboardingPage() {
       }
     })();
   }, [intent, router]);
-
-  useEffect(() => {
-    if (step !== 2) return;
-    subscriptionService.overview()
-      .then((res) => setTrialEnds(res.data.subscription?.trialEndsAt ?? null))
-      .catch(() => { /* the ready step works without the date */ });
-  }, [step]);
 
   const saveDetails = async () => {
     const e: typeof errors = {};
@@ -198,7 +188,7 @@ export default function VendorOnboardingPage() {
                 <div>
                   <h1 id="step-title" className="text-[26px] font-semibold tracking-[-0.02em] text-text-primary">You’re ready to list</h1>
                   <p className="mt-1.5 mb-6 text-[15px] text-text-secondary">
-                    {trialEnds ? `Your free trial runs until ${formatDay(trialEnds)}.` : 'Your one-month free trial has started.'} Here’s how to get your first booking:
+                    Listing your business is free. Here’s how to get your first booking:
                   </p>
                   <ol className="space-y-3 mb-8">
                     {[

@@ -2,7 +2,7 @@
 
 // Publishing a listing (PATCH /listings/:id/status { status: 'active' }) can be refused for
 // reasons the vendor can fix: missing business contact (422 BUSINESS_CONTACT_REQUIRED, with
-// details.missing), an inactive subscription (403 SUBSCRIPTION_INACTIVE), fewer than 3 photos
+// details.missing), fewer than 3 photos
 // or invalid pricing (422 VALIDATION_FAILED), or a suspended account (403 VENDOR_SUSPENDED).
 
 import Link from 'next/link';
@@ -20,13 +20,6 @@ export function publishErrorToast(err: unknown, opts: { savedAsDraft?: boolean }
         Add your {missing.length ? missing.map((m) => CONTACT_LABEL[m] ?? m).join(', ') : 'contact details'} to publish.{suffix}{' '}
         <Link href="/vendor/settings/profile" className="underline font-semibold">Open business profile</Link>
       </span>,
-      { duration: 8000 },
-    );
-    return;
-  }
-  if (e.code === 'SUBSCRIPTION_INACTIVE') {
-    toast.error(
-      <span>Your subscription isn’t active, so listings can’t be published.{suffix} <Link href="/vendor/subscription" className="underline font-semibold">Go to billing</Link></span>,
       { duration: 8000 },
     );
     return;

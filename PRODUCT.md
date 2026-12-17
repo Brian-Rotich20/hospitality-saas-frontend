@@ -8,9 +8,9 @@ web
 
 ## Users
 
-- **Primary: vendors.** Kenyan hospitality businesses (venues, caterers, event services) who run their LinkMart presence mostly from a phone, between jobs: publishing listings, answering booking requests before a 24-hour deadline, blocking dates, messaging customers whose bookings they accepted, and keeping their subscription paid. (Confirmed by the owner, 2026-11-27.)
+- **Primary: vendors.** Kenyan hospitality businesses (venues, caterers, event services) who run their LinkMart presence mostly from a phone, between jobs: publishing listings, answering booking requests before a 24-hour deadline, blocking dates, messaging customers whose bookings they accepted. (Confirmed by the owner, 2026-11-27.)
 - Customers: people planning events and stays who browse listings, send booking requests, follow their status and message vendors once accepted.
-- Administrators: LinkMart staff who moderate vendors and messages, set the subscription price and investigate subscription payments.
+- Administrators: LinkMart staff who moderate vendors and messages, investigate historical payments.
 
 ## Product Purpose
 
@@ -18,7 +18,7 @@ A marketplace that connects customers with hospitality vendors through request-t
 
 ## Positioning
 
-LinkMart never touches booking money: no checkout, fees, commissions or payment states on bookings. Its only revenue is a flat vendor subscription (one-month free trial on joining), paid by card (Paystack) or M-Pesa STK Push.
+LinkMart never touches booking money: no checkout, fees, commissions or payment states on bookings. LinkMart is free to use.
 
 ## Operating Context
 
@@ -26,12 +26,12 @@ LinkMart never touches booking money: no checkout, fees, commissions or payment 
 - Vendor deadline: 24 hours to respond, then the request expires automatically. Pending requests do not hold dates; accepting declines overlapping requests.
 - Messaging opens only after acceptance, polling-based, read-only after cancellation and 30 days after completion.
 - Notifications are email only; there are no in-app notifications.
-- Subscription states: trialing, active, past_due, suspended, cancelled, expired (plus legacy_unenrolled). Unentitled vendors' listings are hidden and they cannot publish or accept.
+- Vendors with approved accounts can publish listings and accept bookings without a subscription.
 
 ## Capabilities and Constraints
 
 - Frontend: Next.js 15 / React 18 / Tailwind v4 in `frontend/`, same-origin `/api` proxy to the Fastify backend. Backend contract: `backend/docs/api/API-REFERENCE.md`.
-- Open business decisions (do not invent policy): subscription price (admin-set plan; none may exist, then nothing is payable), transition of pre-subscription vendors (D3), saved-card auto-renewal (off, D4), refunds (none, D7), payout details (kept but unused, D9).
+- Open business decisions (do not invent policy): payout details (kept but unused, D9).
 
 ## Brand Commitments
 
@@ -40,7 +40,7 @@ LinkMart never touches booking money: no checkout, fees, commissions or payment 
 
 ## Evidence on Hand
 
-- No testimonials, customer counts, ratings statistics or prices exist. Never fabricate them; the subscription price only ever comes from the API.
+- No testimonials, customer counts, ratings statistics or prices exist. Never fabricate them.
 
 ## Product Principles
 

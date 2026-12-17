@@ -1,6 +1,6 @@
 # LinkMart Web
 
-The web app for **LinkMart**, a marketplace that connects customers in Kenya with hospitality vendors (venues, caterers and event services) through request-to-book. Customers send booking requests; vendors accept or decline within 24 hours; once accepted, they message and arrange payment directly. LinkMart's only revenue is the vendor subscription.
+The web app for **LinkMart**, a marketplace that connects customers in Kenya with hospitality vendors (venues, caterers and event services) through request-to-book. Customers send booking requests; vendors accept or decline within 24 hours; once accepted, they message and arrange payment directly. LinkMart is free to use.
 
 This app talks to the LinkMart API (the backend repository). Browser calls go to `/api/*` on this origin and Next.js proxies them to the API, so the session cookie stays first-party.
 
@@ -38,8 +38,8 @@ npm run dev                           # http://localhost:3000
 | Role | Main screens |
 |---|---|
 | Visitors and customers | Store (`/store`) with search and categories, listing pages, request to book, My Bookings, Saved, Messages, My Profile |
-| Vendors | Onboarding, Dashboard, Listings (create, edit, photos, availability calendar), Bookings (accept or decline), Messages, Analytics, Subscription, My Profile (business profile and account) |
-| Administrators | Overview, Vendors, Customers, Bookings, Subscriptions and prices, Payments review, Revenue, Message reports, Categories |
+| Vendors | Onboarding, Dashboard, Listings (create, edit, photos, availability calendar), Bookings (accept or decline), Messages, Analytics, My Profile (business profile and account) |
+| Administrators | Overview, Vendors, Customers, Bookings, Payment history, Historical revenue, Message reports, Categories |
 
 ## Project layout
 
@@ -47,7 +47,7 @@ npm run dev                           # http://localhost:3000
 app/
   (public)/        store, listing detail, booking request, auth screens, about
   (customer)/      customer dashboard, bookings, saved, profile
-  (vendor)/        vendor dashboard, listings, bookings, analytics, subscription, settings, onboarding
+  (vendor)/        vendor dashboard, listings, bookings, analytics, settings, onboarding
   (admin)/         admin console
   (account)/       messages (shared by customers and vendors)
   components/

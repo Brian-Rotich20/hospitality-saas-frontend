@@ -11,15 +11,13 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
   LayoutDashboard, Calendar, BarChart3, Users, LogOut, Settings, ShoppingBag, X, Heart,
-  MessageSquare, CreditCard, LayoutList, Receipt, Flag, TrendingUp, Tags, UserRound, UserCog,
+  MessageSquare, LayoutList, Receipt, Flag, TrendingUp, Tags, UserRound, UserCog,
   ChevronLeft, ChevronRight, Menu,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth/auth.context';
 import { useProfile } from '../../lib/hooks/useProfile';
 import { useUnreadCount } from '../../lib/messaging/unread';
-import { adminOperationsService, adminService, bookingsService, customerService, listingsService, subscriptionService } from '../../lib/api/endpoints';
-import type { SubscriptionOverview } from '../../lib/types/subscription';
-import { subscriptionHeadline } from '../../lib/subscriptions/subscription-ui';
+import { adminOperationsService, adminService, bookingsService, customerService, listingsService } from '../../lib/api/endpoints';
 
 type Role = 'customer' | 'vendor' | 'admin';
 interface NavItem { href: string; label: string; Icon: React.ElementType; messages?: boolean; /** Active for every path under this prefix. */ match?: string }
@@ -35,7 +33,6 @@ const NAV: Record<Role, { title: string; primary: NavItem[]; general: NavItem[] 
       { href: '/vendor/analytics', label: 'Analytics', Icon: BarChart3 },
     ],
     general: [
-      { href: '/vendor/subscription',     label: 'Subscription', Icon: CreditCard },
       { href: '/vendor/settings/profile', label: 'My Profile', Icon: UserCog, match: '/vendor/settings' },
       { href: '/store',                   label: 'Browse store', Icon: ShoppingBag },
     ],
@@ -47,8 +44,7 @@ const NAV: Record<Role, { title: string; primary: NavItem[]; general: NavItem[] 
       { href: '/admin/vendors',       label: 'Vendors',       Icon: Users },
       { href: '/admin/customers',     label: 'Customers',     Icon: UserRound },
       { href: '/admin/bookings',      label: 'Bookings',      Icon: Calendar },
-      { href: '/admin/subscriptions', label: 'Subscriptions', Icon: CreditCard },
-      { href: '/admin/payments',      label: 'Payments',      Icon: Receipt },
+      { href: '/admin/payments',      label: 'Payment history',      Icon: Receipt },
       { href: '/admin/revenue',       label: 'Revenue',       Icon: TrendingUp },
       { href: '/admin/messages',      label: 'Message reports', Icon: Flag },
       { href: '/admin/reviews',       label: 'Listing reviews', Icon: Flag },
@@ -162,39 +158,6 @@ function NavLink({ item, active, unread, onClick, rail }: { item: NavItem; activ
   );
 }
 
-/** Vendors see their real subscription state; it links to billing. */
-function VendorSubscriptionNote({ onClick, rail }: { onClick: () => void; rail: boolean }) {
-  const [overview, setOverview] = useState<SubscriptionOverview | null>(null);
-  const pathname = usePathname();
-  useEffect(() => {
-    let cancelled = false;
-    subscriptionService.overview()
-      .then((res) => { if (!cancelled) setOverview(res.data); })
-      .catch(() => { /* the billing page reports errors; the note is optional */ });
-    return () => { cancelled = true; };
-  }, [pathname]);
-  if (!overview) return null;
-  const h = subscriptionHeadline(overview);
-  if (h.tone !== 'bad' && h.tone !== 'warn' && rail) return null;
-  const tone = h.tone === 'bad' ? 'border-error-border bg-error-bg' : h.tone === 'warn' ? 'border-warning-border bg-warning-bg' : 'border-border bg-page';
-  if (rail) {
-    return (
-      <Link href="/vendor/subscription" onClick={onClick} aria-label={h.title} title={h.title}
-        className={`mx-auto w-10 h-10 rounded-lg border flex items-center justify-center no-underline ${tone}`}>
-        <CreditCard size={18} className={h.tone === 'bad' ? 'text-error' : 'text-warning'} aria-hidden />
-      </Link>
-    );
-  }
-  return (
-    <Link href="/vendor/subscription" onClick={onClick}
-      title={h.detail ?? undefined}
-      className={`flex items-center gap-2 rounded-lg border px-3 py-2 no-underline transition-colors hover:border-border-strong ${tone}`}>
-      <CreditCard size={15} className={`shrink-0 ${h.tone === 'bad' ? 'text-error' : h.tone === 'warn' ? 'text-warning' : 'text-text-secondary'}`} aria-hidden />
-      <span className={`text-[12px] font-semibold leading-snug truncate ${h.tone === 'bad' ? 'text-error' : h.tone === 'warn' ? 'text-warning' : 'text-text-primary'}`}>{h.title}</span>
-    </Link>
-  );
-}
-
 function SidebarCard({ role, rail, onNavigate, onClose, onToggle }: {
   role: Role; rail: boolean; onNavigate: () => void; onClose?: () => void; onToggle?: () => void;
 }) {
@@ -269,9 +232,8 @@ function SidebarCard({ role, rail, onNavigate, onClose, onToggle }: {
         {section('Account', general)}
       </nav>
 
-      {/* Dock: billing state and sign out stay pinned to the bottom. */}
+      {/* Keep sign out pinned to the bottom. */}
       <div className={`border-t border-border space-y-1.5 ${rail ? 'px-2 py-2.5' : 'px-3 py-3'}`}>
-        {role === 'vendor' && <VendorSubscriptionNote onClick={onNavigate} rail={rail} />}
         <button type="button" onClick={() => { onNavigate(); void logout(); }}
           aria-label={rail ? 'Log out' : undefined} title={rail ? 'Log out' : undefined}
           className={`flex items-center gap-2.5 rounded-lg text-[13px] font-medium text-error hover:bg-error-bg transition-colors

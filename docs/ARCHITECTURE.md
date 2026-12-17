@@ -30,9 +30,9 @@ Browser ──/api/*──▶ Next.js rewrite ──▶ LinkMart API (BACKEND_UR
 
 `AppShell` (`components/layout/AppShell.tsx`) and `Sidebar.tsx`:
 
-- **Sidebar card** — avatar, name, email, two live figures per role, labelled navigation, solid green active item, subscription note (vendors) and log out. It fits a 1366×768 screen without scrolling; on desktop it collapses to a 68 px icon rail (remembered in `localStorage`, safely wrapped).
+- **Sidebar card** — avatar, name, email, two live figures per role, labelled navigation, solid green active item, and log out. It fits a 1366×768 screen without scrolling; on desktop it collapses to a 68 px icon rail (remembered in `localStorage`, safely wrapped).
 - **Phones** — a bottom dock with four main destinations and "More", which opens the same card as a drawer. The dock and footer step aside inside a conversation so the message box has the screen.
-- Vendors also see `VendorStatusBanner` (subscription state) above every page.
+- Vendors also see `VendorStatusBanner` (account suspension) above every page.
 
 ## UI building blocks
 
@@ -68,4 +68,4 @@ Design tokens (colours, radii, shadows) are CSS variables in `app/globals.css` u
 
 ## Testing
 
-Browser regression suites (Playwright against a local API with fresh PostgreSQL and Redis) cover booking, messaging, availability, subscriptions, admin, vendor contact, uploads and the dashboard. Run `npm run type-check`, `npm run lint` and `npm run build` before merging.
+Browser regression suites (Playwright against a local API with fresh PostgreSQL and Redis) cover booking, messaging, availability, admin, vendor contact, uploads and the dashboard. Run `npm run type-check`, `npm run lint` and `npm run build` before merging.

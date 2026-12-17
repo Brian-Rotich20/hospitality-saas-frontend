@@ -49,3 +49,10 @@ export const isValidEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(
 export const CONTACT_LABEL: Record<string, string> = {
   businessEmail: 'business email', phoneNumber: 'phone number', whatsappNumber: 'WhatsApp number',
 };
+
+/** Kenyan mobile number: 07XXXXXXXX, 01XXXXXXXX, 2547…, +2547… */
+export function normaliseKenyanPhone(input: string): string | null {
+  const digits = input.replace(/[\s\-()]/g, '').replace(/^\+/, '');
+  const m = digits.match(/^(?:254|0)?([17]\d{8})$/);
+  return m ? `0${m[1]}` : null;
+}
