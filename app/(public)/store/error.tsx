@@ -9,7 +9,7 @@ import { AlertTriangle } from 'lucide-react';
 // gracefully) and shows a friendly retry instead of a blank white screen.
 // Note this is a *last-resort, whole-page* net — it does not give per-card
 // isolation, that's what CardBoundary is for.
-export default function StoreError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function StoreError({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => {
     console.error('[/store] render error:', error);
   }, [error]);
@@ -22,13 +22,13 @@ export default function StoreError({ error, reset }: { error: Error & { digest?:
         This is unrelated to your account — try again, or come back in a moment.
       </p>
       <div className="flex gap-2 mt-2">
-        <button onClick={reset}
+        <button onClick={() => window.location.reload()}
           className="px-4 py-2 bg-ink text-white text-xs font-bold rounded-xl hover:bg-ink-hover transition">
           Try again
         </button>
-        <Link href="/"
+        <Link href="/about"
           className="px-4 py-2 border border-gray-200 text-gray-600 text-xs font-bold rounded-xl hover:border-gray-400 transition no-underline">
-          Go home
+          About LinkMart
         </Link>
       </div>
     </div>

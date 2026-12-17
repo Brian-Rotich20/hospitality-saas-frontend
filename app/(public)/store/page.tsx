@@ -5,16 +5,10 @@
 // server-rendered page — not a client-side fetch that happens after
 // hydration and JS execution.
 
-import { serverFetch } from '../../lib/api/server';
+import { publicCatalogueFetch, serverFetch } from '../../lib/api/server';
 import type { Listing, Category } from '../../lib/types/listing';
 import { StoreLayout } from '../../components/listings/StoreContent';
 import { MAX_OFFSET, readPage } from '../../lib/pagination';
-
-// serverFetch always reads cookies() internally (to forward the session,
-// even on a public page with no session to forward), which already forces
-// this route to be dynamically rendered — this export is here for explicit
-// documentation of intent, matching the pattern used elsewhere in the app.
-export const dynamic = 'force-dynamic';
 
 interface Props {
   searchParams: Promise<{ category?: string; search?: string; page?: string | string[] }>;
@@ -22,9 +16,9 @@ interface Props {
 
 const PAGE_SIZE = 20;
 
-function asArray(value: unknown): any[] {
+function asArray<T>(value: T[] | { data?: T[] } | null): T[] {
   if (Array.isArray(value)) return value;
-  if (Array.isArray((value as any)?.data)) return (value as any).data;
+  if (Array.isArray(value?.data)) return value.data;
   return [];
 }
 
@@ -40,17 +34,16 @@ export default async function StorePage({ searchParams }: Props) {
   listingsQuery.set('offset', String(offset));
   const listingsPath = `/listings${listingsQuery.toString() ? `?${listingsQuery}` : ''}`;
 
-  // Parallel, not sequential — and both happen before the browser gets any
-  // HTML at all, instead of after a JS bundle downloads and hydrates.
-  // Categories get a longer cache window since they rarely change; listings
-  // stay no-store (serverFetch's default) since they change often.
+  const firstPage = !categorySlug && !searchQuery && page === 1;
   const [categoriesRes, listingsRes] = await Promise.all([
-    serverFetch<any>('/categories', { next: { revalidate: 60 } }),
-    serverFetch<any>(listingsPath),
+    publicCatalogueFetch<Category[] | { data: Category[] }>('/categories', 60),
+    firstPage
+      ? publicCatalogueFetch<Listing[] | { data: Listing[] }>(listingsPath, 30)
+      : serverFetch<Listing[] | { data: Listing[] }>(listingsPath, { signal: AbortSignal.timeout(8_000) }),
   ]);
 
   if (categoriesRes.error) console.error('[StorePage] /categories failed:', categoriesRes.error);
-  if (listingsRes.error)   console.error('[StorePage] /listings failed:', listingsRes.error);
+  if (listingsRes.error) throw new Error('Could not load listings');
 
   const categories: Category[] = asArray(categoriesRes.data);
   const listings:   Listing[]  = asArray(listingsRes.data);

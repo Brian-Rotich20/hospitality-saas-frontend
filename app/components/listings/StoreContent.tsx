@@ -176,9 +176,9 @@ export function StoreLayout({
             ) : (
               <>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-3">
-                  {listings.map(l => (
+                  {listings.map((l, index) => (
                     <CardBoundary key={l.id}>
-                      <ListingCard listing={l} />
+                      <ListingCard listing={l} priority={index === 0} />
                     </CardBoundary>
                   ))}
                 </div>

@@ -11,14 +11,29 @@ export function getServerApiUrl(): string {
 export async function serverFetch<T = unknown>(
   path: string,
   options: RequestInit = {}
-): Promise<{ data: T | null; error: string | null; total?: number }> {
-  const base = getServerApiUrl();
+) {
   const [cookieStore, incoming] = await Promise.all([cookies(), headers()]);
   const cookieHeader = cookieStore.toString();
   // Without this, every anonymous server-rendered request is rate-limited as the Next server.
   const clientIp = clientIpFrom((name) => incoming.get(name));
 
-  const url = `${base}${path}`;
+  return requestApi<T>(path, {
+    ...options,
+    headers: {
+      ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+      ...(clientIp ? { 'X-Forwarded-For': clientIp } : {}),
+      ...options.headers,
+    },
+  });
+}
+
+/** Shared catalogue data has the same visibility for all visitors. */
+export function publicCatalogueFetch<T>(path: string, revalidate: number) {
+  return requestApi<T>(path, { next: { revalidate }, signal: AbortSignal.timeout(8_000) });
+}
+
+async function requestApi<T>(path: string, options: RequestInit): Promise<{ data: T | null; error: string | null; total?: number }> {
+  const url = `${getServerApiUrl()}${path}`;
   const hasCustomCaching = 'cache' in options || 'next' in options;
 
   try {
@@ -26,8 +41,6 @@ export async function serverFetch<T = unknown>(
       ...options,
       headers: {
         'Content-Type': 'application/json',
-        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
-        ...(clientIp ? { 'X-Forwarded-For': clientIp } : {}),
         ...options.headers,
       },
       ...(hasCustomCaching ? {} : { cache: 'no-store' }),

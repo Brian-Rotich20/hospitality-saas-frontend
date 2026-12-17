@@ -18,7 +18,7 @@ function WhatsAppGlyph() {
   );
 }
 
-export function ListingCard({ listing }: { listing: Listing }) {
+export function ListingCard({ listing, priority = false }: { listing: Listing; priority?: boolean }) {
   const imageUrl = listing.photos?.[0] ?? listing.coverPhoto;
   const place = [listing.location?.area, listing.location?.county].filter(Boolean).join(', ');
   const category = listing.category?.name;
@@ -30,8 +30,8 @@ export function ListingCard({ listing }: { listing: Listing }) {
     <article className="group relative h-full flex flex-col bg-card border border-border rounded-2xl overflow-hidden transition-shadow hover:shadow-md focus-within:ring-2 focus-within:ring-primary/40">
       <div className="relative aspect-[4/3] bg-surface-muted overflow-hidden">
         {imageUrl ? (
-          <Image src={imageUrl} alt="" fill
-            sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
+          <Image src={imageUrl} alt="" fill priority={priority}
+            sizes="(min-width: 1280px) 320px, (min-width: 1024px) calc((100vw - 284px) / 2), (min-width: 768px) calc((100vw - 56px) / 3), calc((100vw - 44px) / 2)"
             className="object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
         ) : (
           <div className="w-full h-full flex items-center justify-center"><Package size={24} className="text-text-muted" aria-hidden /></div>
