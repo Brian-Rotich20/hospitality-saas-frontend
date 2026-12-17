@@ -1,6 +1,6 @@
 'use client';
 
-// One conversation. Contract: GET /conversations/:id/messages (?after= for polling every
+// One conversation. Contract: GET /conversations/:id/messages (?afterId= for polling every
 // 5–10 s while open), POST /conversations/:id/messages { body 1–2000 } (409 CONVERSATION_CLOSED,
 // 20/min), POST /messages/:id/report { reason 5–500 } (409 OWN_MESSAGE). Admins read only.
 
@@ -14,9 +14,11 @@ import { messagingService } from '../../../lib/api/endpoints';
 import type { ApiError } from '../../../lib/api/client';
 import { useAuth } from '../../../lib/auth/auth.context';
 import { markSeen, useConversations } from '../../../lib/messaging/unread';
-import { MESSAGE_MAX, REPORT_MAX, REPORT_MIN, type Message } from '../../../lib/types/messaging';
-import { ConversationList, counterpartName, useBookingIndex } from '../../../components/messaging/ConversationList';
+import { MESSAGE_MAX, REPORT_MAX, REPORT_MIN, type ConversationSummary, type Message } from '../../../lib/types/messaging';
+import { ConversationList, counterpartName } from '../../../components/messaging/ConversationList';
+import { formatDateRange } from '../../../lib/bookings/booking-ui';
 import { ReasonDialog } from '../../../components/bookings/ReasonDialog';
+import { Button } from '../../../components/ui/Button';
 
 const POLL_MS = 7_000;
 
@@ -30,11 +32,15 @@ function sendErrorMessage(err: unknown): string {
 
 export default function ConversationPage() {
   const { id } = useParams<{ id: string }>();
+  return <Conversation key={id} id={id} />;
+}
+
+function Conversation({ id }: { id: string }) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const inbox = useConversations(!isAdmin, 30_000);
-  const index = useBookingIndex(!isAdmin);
-  const summary = inbox.items?.find((c) => c.id === id);
+  const [threadSummary, setThreadSummary] = useState<ConversationSummary | undefined>();
+  const summary = threadSummary ?? inbox.items?.find((c) => c.id === id);
 
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [writable, setWritable] = useState(false);
@@ -45,68 +51,98 @@ export default function ConversationPage() {
   const [reportTarget, setReportTarget] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState(false);
   const inFlight = useRef(false);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const latest = useRef<string | undefined>(undefined);
+  const earliest = useRef<string | undefined>(undefined);
+  const prependHeight = useRef<number | null>(null);
+  const loaded = messages !== null;
 
   const merge = useCallback((incoming: Message[]) => {
     setMessages((prev) => {
       const map = new Map((prev ?? []).map((m) => [m.id, m]));
       for (const m of incoming) map.set(m.id, m);
-      const next = [...map.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-      latest.current = next[next.length - 1]?.createdAt ?? latest.current;
-      return next;
+      return [...map.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
     });
   }, []);
 
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      const res = await messagingService.messages(id);
-      latest.current = undefined;
-      setMessages(null);
-      merge(res.data.messages);
+      const res = await messagingService.messages(id, { latest: 'true' });
+      latest.current = res.data.messages.at(-1)?.id;
+      earliest.current = res.data.messages[0]?.id;
+      setMessages(res.data.messages);
+      setHasOlder(res.data.hasMore);
       setWritable(res.data.writable);
+      setThreadSummary(res.data.summary);
+      if (res.data.messages.length && document.visibilityState === 'visible') markSeen(id, res.data.lastMessageAt);
     } catch (err) {
       const e = err as ApiError;
       setLoadError(e.status === 404 || e.status === 400 || e.status === 422 ? 'not_found' : 'failed');
     }
-  }, [id, merge]);
+  }, [id]);
 
   useEffect(() => { void load(); }, [load]);
 
   // Poll for new messages while the tab is visible.
   useEffect(() => {
-    if (loadError) return;
+    if (loadError || !loaded) return;
+    let stopped = false;
+    let polling = false;
     const tick = async () => {
-      if (document.visibilityState !== 'visible' || messages === null) return;
+      if (stopped || polling || document.visibilityState !== 'visible') return;
+      polling = true;
       try {
-        const res = await messagingService.messages(id, latest.current);
+        const afterId = latest.current;
+        const res = await messagingService.messages(id, afterId ? { afterId } : { latest: 'true' });
+        if (stopped) return;
         if (res.data.messages.length) merge(res.data.messages);
+        latest.current = res.data.messages.at(-1)?.id ?? latest.current;
+        if (!afterId) {
+          earliest.current = res.data.messages[0]?.id;
+          setHasOlder(res.data.hasMore);
+        }
+        if (!afterId || !res.data.hasMore) markSeen(id, res.data.lastMessageAt);
         setWritable(res.data.writable);
       } catch { /* transient; the next tick retries */ }
+      finally { polling = false; }
     };
     const t = window.setInterval(() => void tick(), POLL_MS);
     document.addEventListener('visibilitychange', tick);
-    return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', tick); };
-  }, [id, loadError, merge, messages]);
+    return () => { stopped = true; window.clearInterval(t); document.removeEventListener('visibilitychange', tick); };
+  }, [id, loadError, merge, loaded]);
 
-  // Everything on screen counts as seen. The backend stamps lastMessageAt with the app clock
-  // and messages with the database clock, so lastMessageAt can be a few ms later than the
-  // newest message: mark up to whichever is later, or the dot would never clear.
-  useEffect(() => {
-    if (messages === null) return;
-    const last = messages[messages.length - 1]?.createdAt;
-    const conv = summary?.lastMessageAt ?? undefined;
-    const upTo = [last, conv].filter(Boolean).sort().pop();
-    markSeen(id, upTo);
-  }, [id, messages, summary?.lastMessageAt]);
+  async function loadOlder() {
+    const beforeId = earliest.current;
+    if (!beforeId || loadingOlder) return;
+    setLoadingOlder(true);
+    setOlderError(false);
+    try {
+      const res = await messagingService.messages(id, { beforeId });
+      prependHeight.current = scroller.current?.scrollHeight ?? null;
+      earliest.current = res.data.messages[0]?.id ?? beforeId;
+      setHasOlder(res.data.hasMore);
+      merge(res.data.messages);
+    } catch {
+      setOlderError(true);
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
 
   // Keep the view pinned to the newest message unless the user scrolled up.
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (el && stick.current) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    if (prependHeight.current !== null) {
+      el.scrollTop += el.scrollHeight - prependHeight.current;
+      prependHeight.current = null;
+    } else if (stick.current) el.scrollTop = el.scrollHeight;
   }, [messages]);
 
   const onScroll = () => {
@@ -155,7 +191,8 @@ export default function ConversationPage() {
   const bookingHref = summary
     ? user?.role === 'vendor' ? `/vendor/bookings/${summary.bookingId}` : `/customer/bookings/${summary.bookingId}`
     : null;
-  const title = summary ? counterpartName(summary, index[summary.bookingId], user?.role) : 'Conversation';
+  const title = summary ? counterpartName(summary, user?.role) : 'Conversation';
+  const dates = summary?.startDate && summary.endDate ? formatDateRange(summary.startDate, summary.endDate) : null;
   const otherSide = user?.role === 'vendor' ? 'customer' : 'vendor';
 
   return (
@@ -163,8 +200,9 @@ export default function ConversationPage() {
       {!isAdmin && (
         <aside className="hidden lg:flex flex-col bg-white border border-gray-200 rounded-2xl overflow-hidden min-h-0" aria-label="Conversations">
           <h2 className="px-4 py-3 text-sm font-bold text-gray-900 border-b border-gray-100">Messages</h2>
+          <Link href="/messages" className="px-4 py-2 text-xs font-semibold text-primary underline">All conversations</Link>
           <div className="overflow-y-auto min-h-0">
-            <ConversationList items={inbox.items} error={inbox.error} onRetry={() => void inbox.refresh()} activeId={id} index={index} />
+            <ConversationList items={inbox.items} error={inbox.error} onRetry={() => void inbox.refresh()} activeId={id} />
           </div>
         </aside>
       )}
@@ -179,7 +217,7 @@ export default function ConversationPage() {
             <h1 className="text-sm font-bold text-gray-900 truncate">{title}</h1>
             {summary && (
               <p className="text-xs text-gray-500 truncate">
-                {summary.listingTitle}{index[summary.bookingId]?.dates ? ` · ${index[summary.bookingId]!.dates}` : ''}
+                {summary.listingTitle}{dates ? ` · ${dates}` : ''}
               </p>
             )}
           </div>
@@ -191,6 +229,10 @@ export default function ConversationPage() {
         </header>
 
         <div ref={scroller} onScroll={onScroll} className="flex-1 overflow-y-auto px-4 py-4 min-h-0" aria-live="polite" aria-label="Messages">
+          {hasOlder && !loadError && <div className="mb-4 text-center">
+            {olderError && <p role="alert" className="mb-2 text-xs text-error">Could not load earlier messages.</p>}
+            <Button size="sm" variant="secondary" loading={loadingOlder} onClick={() => void loadOlder()}>Load earlier messages</Button>
+          </div>}
           {loadError === 'not_found' ? (
             <div className="text-center py-16">
               <p className="text-sm font-semibold text-gray-800 mb-1">Conversation not found</p>

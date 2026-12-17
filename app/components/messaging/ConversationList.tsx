@@ -1,48 +1,15 @@
 'use client';
 
-// Inbox list. GET /conversations has no counterpart name for vendors, so the list is joined
-// client-side with the caller's own booking list (same account, at most 100 rows each).
-
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatDistanceToNowStrict } from 'date-fns';
 import { AlertCircle, MessageSquare, RefreshCw } from 'lucide-react';
-import { bookingsService } from '../../lib/api/endpoints';
 import { useAuth } from '../../lib/auth/auth.context';
 import { isUnread, useSeen } from '../../lib/messaging/unread';
 import { formatDateRange } from '../../lib/bookings/booking-ui';
-import type { BookingSummary } from '../../lib/types/booking';
 import type { ConversationSummary } from '../../lib/types/messaging';
 
-export interface BookingInfo { counterpart: string; dates: string }
-
-/** bookingId → counterpart name and dates, from the caller's own bookings. */
-export function useBookingIndex(enabled: boolean) {
-  const { user } = useAuth();
-  const [index, setIndex] = useState<Record<string, BookingInfo>>({});
-  useEffect(() => {
-    if (!enabled || !user || user.role === 'admin') return;
-    let cancelled = false;
-    const call = user.role === 'vendor' ? bookingsService.getVendorBookings({ limit: 100 }) : bookingsService.getMyBookings({ limit: 100 });
-    call.then((res) => {
-      if (cancelled) return;
-      const map: Record<string, BookingInfo> = {};
-      for (const b of (Array.isArray(res.data) ? res.data : []) as BookingSummary[]) {
-        map[b.id] = {
-          counterpart: (user.role === 'vendor' ? b.customer?.fullName : b.vendor?.businessName) ?? '',
-          dates: formatDateRange(b.startDate, b.endDate),
-        };
-      }
-      setIndex(map);
-    }).catch(() => { /* names fall back to the listing title */ });
-    return () => { cancelled = true; };
-  }, [enabled, user]);
-  return index;
-}
-
-export function counterpartName(c: ConversationSummary, info: BookingInfo | undefined, role: string | undefined) {
-  if (info?.counterpart) return info.counterpart;
-  return role === 'vendor' ? 'Customer' : c.businessName;
+export function counterpartName(c: ConversationSummary, role: string | undefined) {
+  return role === 'vendor' ? c.customerName ?? 'Customer' : c.businessName;
 }
 
 const when = (iso: string) => formatDistanceToNowStrict(new Date(iso), { addSuffix: true });
@@ -52,10 +19,9 @@ interface Props {
   error: boolean;
   onRetry: () => void;
   activeId?: string;
-  index: Record<string, BookingInfo>;
 }
 
-export function ConversationList({ items, error, onRetry, activeId, index }: Props) {
+export function ConversationList({ items, error, onRetry, activeId }: Props) {
   const { user } = useAuth();
   const seen = useSeen();
 
@@ -102,7 +68,7 @@ export function ConversationList({ items, error, onRetry, activeId, index }: Pro
   return (
     <ul className="divide-y divide-gray-100">
       {items.map((c) => {
-        const info = index[c.bookingId];
+        const dates = c.startDate && c.endDate ? formatDateRange(c.startDate, c.endDate) : null;
         const unread = isUnread(c, seen) && c.id !== activeId;
         const closed = c.bookingStatus !== 'accepted' && c.bookingStatus !== 'completed';
         return (
@@ -115,14 +81,14 @@ export function ConversationList({ items, error, onRetry, activeId, index }: Pro
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className={`text-[13px] truncate ${unread ? 'font-extrabold text-gray-900' : 'font-semibold text-gray-800'}`}>
-                    {counterpartName(c, info, user?.role)}
+                    {counterpartName(c, user?.role)}
                   </span>
                   <span className="text-[11px] text-gray-400 shrink-0 tabular-nums">
                     {c.lastMessageAt ? when(c.lastMessageAt) : 'No messages'}
                   </span>
                 </span>
                 <span className="block text-xs text-gray-500 truncate">
-                  {c.listingTitle}{info?.dates ? ` · ${info.dates}` : ''}
+                  {c.listingTitle}{dates ? ` · ${dates}` : ''}
                 </span>
                 {closed && <span className="block text-[11px] text-gray-400 mt-0.5">Booking {c.bookingStatus} · read only</span>}
                 {unread && <span className="sr-only">Unread messages</span>}

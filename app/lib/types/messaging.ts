@@ -13,6 +13,9 @@ export interface ConversationSummary {
   listingTitle: string;
   listingId: string;
   businessName: string;
+  customerName?: string | null;
+  startDate?: string;
+  endDate?: string;
 }
 
 /** GET /conversations/by-booking/:bookingId. */
@@ -41,6 +44,9 @@ export interface MessagePage {
   conversationId: string;
   writable: boolean;
   messages: Message[];
+  hasMore: boolean;
+  lastMessageAt: string | null;
+  summary?: ConversationSummary;
 }
 
 /** GET /admin/messages/reports row. */

@@ -251,10 +251,10 @@ export const reviewsService = {
 
 // ── Messaging (polling; no websockets) ───────────────────────────────────────
 export const messagingService = {
-  list:        () => apiClient.get<ConversationSummary[]>('/conversations'),
+  list:        (params?: { limit: number; offset: number }) => apiClient.get<ConversationSummary[]>('/conversations', { params }),
   byBooking:   (bookingId: string) => apiClient.get<ConversationRef>(`/conversations/by-booking/${bookingId}`),
-  messages:    (conversationId: string, after?: string) =>
-    apiClient.get<MessagePage>(`/conversations/${conversationId}/messages`, { params: after ? { after, limit: 200 } : { limit: 200 } }),
+  messages:    (conversationId: string, page: { latest: 'true' } | { beforeId: string } | { afterId: string }) =>
+    apiClient.get<MessagePage>(`/conversations/${conversationId}/messages`, { params: { ...page, limit: 50 } }),
   send:        (conversationId: string, body: string) =>
     apiClient.post<{ id: string; body: string; createdAt: string; mine: true }>(`/conversations/${conversationId}/messages`, { body }),
   report:      (messageId: string, reason: string) => apiClient.post(`/messages/${messageId}/report`, { reason }),

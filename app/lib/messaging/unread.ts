@@ -58,19 +58,19 @@ export function useSeen(): Record<string, string> {
  * Polls GET /conversations while the tab is visible. `enabled` is false for admins and
  * signed-out visitors (the endpoint lists only the caller's own conversations).
  */
-export function useConversations(enabled: boolean, intervalMs = 30_000) {
+export function useConversations(enabled: boolean, intervalMs = 30_000, limit = 100, offset = 0) {
   const [items, setItems] = useState<ConversationSummary[] | null>(null);
   const [error, setError] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
-      const res = await messagingService.list();
+      const res = await messagingService.list({ limit, offset });
       setItems(Array.isArray(res.data) ? res.data : []);
       setError(false);
     } catch {
       setError(true);
     }
-  }, []);
+  }, [limit, offset]);
 
   useEffect(() => {
     if (!enabled) return;
