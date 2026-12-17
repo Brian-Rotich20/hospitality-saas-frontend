@@ -6,12 +6,13 @@ import { useRouter, useParams } from 'next/navigation';
 import { listingsService } from '../../../../lib/api/endpoints';
 import { LoadingSpinner } from '../../../../components/common/LoadingSpinner';
 import { VendorReviews } from '../../../../components/listings/VendorReviews';
+import { ListingGallery } from '../../../../components/listings/ListingGallery';
 import toast from 'react-hot-toast';
 import { publishErrorToast } from '../../../../lib/listings/publish';
 import {
   Edit, Trash2, Eye, Pause, Play, Calendar,
   MapPin, Users, DollarSign, Star, AlertCircle,
-  ArrowLeft, CheckCircle, Tag, Wifi, ImageOff,
+  ArrowLeft, CheckCircle, Tag,
 } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -219,9 +220,7 @@ export default function VendorListingDetailPage() {
 
   // ── Derived values ─────────────────────────────────────────────────────────
 
-  const photos    = listing?.photos ?? [];
-  const county    = listing?.county ?? '—';
-  const area      = listing?.area ?? '—';
+  const photos = listing?.photos?.length ? listing.photos : listing?.coverPhoto ? [listing.coverPhoto] : [];
   const address   = listing?.address;
   const amenities = listing?.amenities ?? [];
 
@@ -344,15 +343,8 @@ export default function VendorListingDetailPage() {
           {/* Left / main column */}
           <div className="lg:col-span-2 space-y-4">
 
-            {/* Image placeholder — images disabled for now */}
-            <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
-              <div className="h-48 bg-gray-50 flex flex-col items-center justify-center gap-2 border-b border-gray-100">
-                <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
-                  <ImageOff size={18} className="text-gray-300" />
-                </div>
-                <p className="text-xs text-gray-400 font-medium">No photos yet</p>
-                <p className="text-[10px] text-gray-300">{photos.length} photo{photos.length !== 1 ? 's' : ''} attached</p>
-              </div>
+            <div className="sm:p-0 px-4">
+              <ListingGallery key={listing.id} photos={photos} title={listing.title} />
             </div>
 
             {/* Description */}
